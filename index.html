@@ -3,105 +3,94 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101c2d">
-  <meta name="description" content="Spojiq – chytré vyhledávání vlaků, autobusů a městské dopravy v České republice.">
-  <title>Spojiq — chytrý vyhledávač spojení</title>
+  <meta name="theme-color" content="#172b42">
+  <meta name="description" content="Spojiq – plánovač veřejné dopravy. Vyhledej adresu, obec nebo konkrétní zastávku a zobraz všechny zastávky na trase.">
+  <title>Spojiq – plánovač spojení</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner wrap">
-      <a class="brand" href="./" aria-label="Spojiq – úvodní stránka">
-        <span class="brand-icon">↗</span>
-        <span>Spojiq <small>CESTUJ CHYTŘEJI</small></span>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="Spojiq – hlavní stránka">
+        <span class="brand-name">Spojiq</span>
+        <span class="brand-subtitle">PLÁNOVAČ VEŘEJNÉ DOPRAVY</span>
       </a>
-      <nav class="topnav" aria-label="Hlavní navigace">
-        <a href="#planner">Vyhledat</a>
+      <nav class="main-nav" aria-label="Hlavní navigace">
+        <a href="#planner">Vyhledat spoj</a>
         <a href="#results">Výsledky</a>
         <a href="#about">O projektu</a>
       </nav>
-      <div class="top-status">
+      <div class="connection-status">
         <span class="status-dot" id="apiDot"></span>
         <span id="apiStatus">Připraveno</span>
       </div>
     </div>
   </header>
 
-  <main class="wrap main">
-    <section class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-line"></span> VEŘEJNÁ DOPRAVA V ČESKU</div>
-        <h1>Každá cesta.<br><em>Chytřejší přestup.</em></h1>
-        <p>Vyhledej spojení zadáním města nebo vesnice. Spojiq najde okolní zastávky, porovná vlaky, autobusy i MHD a ukáže, co tě na cestě čeká.</p>
-        <div class="hero-points">
-          <span><b>01</b> Celá ČR</span>
-          <span><b>02</b> Vlaky + autobusy + MHD</span>
-          <span><b>03</b> Přestupy a živé časy</span>
-        </div>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-        <div class="route-node node-a">⌂</div><div class="route-node node-b">▰</div><div class="route-node node-c">↗</div>
-        <div class="route-path"></div>
-        <div class="hero-chip chip-one"><span class="chip-dot lime"></span> Vlaky a autobusy</div>
-        <div class="hero-chip chip-two"><span class="chip-dot cyan"></span> Chytré přestupy</div>
-      </div>
+  <main class="container page">
+    <section class="intro">
+      <p class="eyebrow">VEŘEJNÁ DOPRAVA V ČESKÉ REPUBLICE</p>
+      <h1>Najdi cestu. <span>Uvidíš každý přestup i zastávku.</span></h1>
+      <p class="intro-copy">Vyhledej adresu, obec nebo konkrétní zastávku. Nebo určete polohu telefonu a naplánuj cestu od nejbližší vhodné zastávky.</p>
     </section>
 
-    <section class="data-banner" id="scheduleBanner" aria-live="polite">
-      <div class="banner-icon">◷</div>
-      <div class="banner-text">
+    <section class="schedule-banner" id="scheduleBanner" aria-live="polite">
+      <div class="schedule-copy">
         <strong id="scheduleTitle">Kontroluji stav jízdních řádů…</strong>
-        <span id="scheduleDescription">Zjišťuji poslední vydání dat uložené v repozitáři.</span>
+        <span id="scheduleDescription">Načítám informace o poslední synchronizaci dat.</span>
       </div>
-      <a class="banner-link" href="https://github.com/tangero/jizdni-rady-czech-republic/releases" target="_blank" rel="noopener">Zdroj dat ↗</a>
+      <a class="banner-link schedule-link" href="https://github.com/odds-and-routes/spojiq/releases" target="_blank" rel="noopener">Data a vydání</a>
     </section>
 
-    <section class="planner-card" id="planner">
-      <div class="section-heading">
+    <section class="planner-panel" id="planner">
+      <div class="panel-heading">
         <div>
-          <div class="section-kicker">PLÁNOVAČ CEST</div>
-          <h2>Kam potřebuješ dojet?</h2>
-          <p>Stačí obec, město, část obce nebo konkrétní místo. Zastávku vybírat nemusíš.</p>
+          <p class="section-kicker">PLÁNOVÁNÍ CESTY</p>
+          <h2>Odkud a kam pojedeš?</h2>
+          <p>Našeptávač rozlišuje zastávky, adresy a obce.</p>
         </div>
-        <div class="coverage-badge"><span>●</span> CELÁ ČESKÁ REPUBLIKA</div>
+        <span class="coverage-label">Celá Česká republika</span>
       </div>
 
       <form id="plannerForm" autocomplete="off">
-        <div class="place-grid">
+        <div class="route-fields">
           <div class="place-field" id="fromField">
             <label for="fromInput">ODKUD</label>
             <div class="place-input-wrap">
-              <span class="place-symbol start-symbol">A</span>
-              <input id="fromInput" type="text" placeholder="Např. Lanškroun, Praha, Horky nad Jizerou" autocapitalize="words" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fromSuggestions">
-              <button class="clear-place" type="button" data-clear="from" aria-label="Vymazat výchozí místo">×</button>
+              <input id="fromInput" type="text" placeholder="Adresa, obec nebo název zastávky" autocapitalize="words" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fromSuggestions">
+              <button type="button" class="location-button" id="fromLocationButton" aria-label="Určit výchozí polohu pomocí GPS">Moje poloha</button>
+              <button class="clear-place" type="button" data-clear="from" aria-label="Vymazat výchozí místo">Vymazat</button>
             </div>
             <div class="selected-place" id="fromSelected"></div>
             <div class="suggestions" id="fromSuggestions" role="listbox" aria-label="Návrhy výchozího místa" hidden></div>
           </div>
-          <button type="button" id="swapButton" class="swap-button" aria-label="Prohodit začátek a cíl" title="Prohodit místa">⇄</button>
+
+          <button type="button" id="swapButton" class="swap-button" aria-label="Prohodit začátek a cíl">Prohodit místa</button>
+
           <div class="place-field" id="toField">
             <label for="toInput">KAM</label>
             <div class="place-input-wrap">
-              <span class="place-symbol end-symbol">B</span>
-              <input id="toInput" type="text" placeholder="Např. Praha, Brno, Česká Třebová" autocapitalize="words" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="toSuggestions">
-              <button class="clear-place" type="button" data-clear="to" aria-label="Vymazat cílové místo">×</button>
+              <input id="toInput" type="text" placeholder="Adresa, obec nebo název zastávky" autocapitalize="words" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="toSuggestions">
+              <button type="button" class="location-button" id="toLocationButton" aria-label="Určit cílovou polohu pomocí GPS">Moje poloha</button>
+              <button class="clear-place" type="button" data-clear="to" aria-label="Vymazat cílové místo">Vymazat</button>
             </div>
             <div class="selected-place" id="toSelected"></div>
             <div class="suggestions" id="toSuggestions" role="listbox" aria-label="Návrhy cílového místa" hidden></div>
           </div>
         </div>
 
+        <p class="location-explainer">Výběr zastávky plánuje přímo od ní. Výběr adresy, obce nebo GPS polohy zahrne okolní zastávky a pěší přístup, pokud jsou pro dané místo dostupná mapová data.</p>
+
         <div class="settings-grid">
           <div class="control-field time-control">
-            <div class="time-field-heading">
+            <div class="control-heading">
               <label for="dateTime">DATUM A ČAS</label>
-              <button type="button" class="time-now-button" id="setCurrentTimeButton">Teď ↻</button>
+              <button type="button" class="time-now-button" id="setCurrentTimeButton">Teď</button>
             </div>
             <input id="dateTime" type="datetime-local" required>
-            <small class="time-hint" id="timeHint">Výchozí čas se průběžně posouvá podle aktuálního času.</small>
+            <small class="control-help" id="timeHint">Výchozí čas se průběžně aktualizuje.</small>
           </div>
           <div class="control-field">
             <label for="timeMode">ČAS ZNAMENÁ</label>
@@ -111,7 +100,7 @@
             </select>
           </div>
           <div class="control-field">
-            <label for="maxTransfers">MAX. PŘESTUPŮ</label>
+            <label for="maxTransfers">MAXIMÁLNĚ PŘESTUPŮ</label>
             <select id="maxTransfers">
               <option value="0">Bez přestupu</option>
               <option value="1">1 přestup</option>
@@ -121,120 +110,113 @@
             </select>
           </div>
           <div class="control-field">
-            <label for="minTransfer">REZERVA NA PŘESTUP</label>
+            <label for="minTransfer">MINIMÁLNÍ REZERVA</label>
             <select id="minTransfer">
-              <option value="2">2 minuty – rychlý</option>
+              <option value="2">2 minuty</option>
               <option value="4">4 minuty</option>
-              <option value="6" selected>6 minut – rozumná</option>
-              <option value="8">8 minut – bezpečnější</option>
-              <option value="12">12 minut – pohodlná</option>
-            </select>
-          </div>
-          <div class="control-field">
-            <label for="searchWindow">ČASOVÉ OKNO</label>
-            <select id="searchWindow">
-              <option value="1800">± 30 minut</option>
-              <option value="3600" selected>1 hodina</option>
-              <option value="7200">2 hodiny</option>
-              <option value="14400">4 hodiny</option>
+              <option value="6" selected>6 minut</option>
+              <option value="8">8 minut</option>
+              <option value="12">12 minut</option>
             </select>
           </div>
           <div class="control-field">
             <label for="walkRadius">DOCHÁZKA K ZASTÁVCE</label>
             <select id="walkRadius">
-              <option value="500">500 m</option>
-              <option value="1000">1 km</option>
-              <option value="1500" selected>1,5 km</option>
-              <option value="2500">2,5 km</option>
+              <option value="500">Do 500 metrů</option>
+              <option value="1000">Do 1 kilometru</option>
+              <option value="1500" selected>Do 1,5 kilometru</option>
+              <option value="2500">Do 2,5 kilometru</option>
+            </select>
+          </div>
+          <div class="control-field">
+            <label for="searchWindow">ČASOVÉ OKNO HLEDÁNÍ</label>
+            <select id="searchWindow">
+              <option value="1800">30 minut</option>
+              <option value="3600" selected>1 hodina</option>
+              <option value="7200">2 hodiny</option>
+              <option value="14400">4 hodiny</option>
             </select>
           </div>
         </div>
 
         <div class="planner-options">
-          <label class="check-option"><input id="avoidRisk" type="checkbox"><span class="check-mark"></span> Upřednostnit bezpečné přestupy</label>
-          <label class="check-option"><input id="noWalk" type="checkbox"><span class="check-mark"></span> Omezit pěší úseky na začátku a konci</label>
+          <label class="check-option"><input id="avoidRisk" type="checkbox"><span class="check-box"></span> Upřednostnit bezpečné přestupy</label>
+          <label class="check-option"><input id="noWalk" type="checkbox"><span class="check-box"></span> Omezit pěší úseky na začátku a konci</label>
           <div class="sort-wrap">
-            <label for="sortBy">ŘADIT</label>
+            <label for="sortBy">ŘADIT PODLE</label>
             <select id="sortBy">
               <option value="arrival">Nejrychlejší příjezd</option>
               <option value="departure">Nejpozdější odjezd</option>
               <option value="transfers">Nejméně přestupů</option>
-              <option value="reliable">Nejbezpečnější cesta</option>
+              <option value="reliable">Nejspolehlivější cesta</option>
             </select>
           </div>
         </div>
 
         <div class="form-footer">
-          <div class="form-hint"><span class="live-pulse"></span> Plánování používá jízdní řád i dostupné informace o zpoždění.</div>
-          <button type="submit" id="searchButton" class="primary-button"><span class="button-icon">⌕</span><span>Vyhledat spojení</span></button>
+          <p class="form-note">Při použití GPS musíš povolit přístup k poloze. Souřadnice zůstávají přesnější než odhad adresy; plánovač je může využít pro pěší přístup k zastávce.</p>
+          <button type="submit" id="searchButton" class="primary-button"><span>Vyhledat spojení</span></button>
         </div>
       </form>
     </section>
 
     <section class="results-section" id="results" aria-live="polite">
-      <div class="results-header">
+      <div class="results-heading">
         <div>
-          <div class="section-kicker">VÝSLEDKY CESTY</div>
+          <p class="section-kicker">VÝSLEDKY PLÁNOVÁNÍ</p>
           <h2 id="resultsTitle">Připraveno k vyhledávání</h2>
-          <p id="resultsSubtitle">Zadej město nebo vesnici a vyber návrh z našeptávače.</p>
+          <p id="resultsSubtitle">Zadej začátek a cíl cesty.</p>
         </div>
         <div class="result-meta" id="resultMeta"></div>
       </div>
-      <div class="results-toolbar" aria-label="Filtry a aktuálnost výsledků">
-        <div class="transport-filters" role="group" aria-label="Filtrovat podle dopravy">
-          <span class="filter-title">DOPRAVA</span>
-          <label class="mode-filter"><input id="filterTrain" type="checkbox" checked><span>🚆 Vlaky</span></label>
-          <label class="mode-filter"><input id="filterBus" type="checkbox" checked><span>🚌 Autobusy</span></label>
-          <label class="mode-filter"><input id="filterCity" type="checkbox" checked><span>🚊 MHD a ostatní</span></label>
+
+      <div class="results-toolbar">
+        <div class="transport-filters" role="group" aria-label="Filtrovat výsledky podle dopravy">
+          <span class="filter-title">ZOBRAZIT</span>
+          <label class="mode-filter"><input id="filterTrain" type="checkbox" checked><span>Vlaky</span></label>
+          <label class="mode-filter"><input id="filterBus" type="checkbox" checked><span>Autobusy</span></label>
+          <label class="mode-filter"><input id="filterCity" type="checkbox" checked><span>MHD a ostatní</span></label>
         </div>
         <div class="live-tools">
           <span id="liveUpdateStatus">Zpoždění se zobrazí, pokud je dopravní zdroj poskytuje.</span>
-          <button type="button" class="refresh-live-button" id="refreshLiveButton" disabled>↻ Obnovit zpoždění</button>
+          <button type="button" class="refresh-live-button" id="refreshLiveButton" disabled>Obnovit zpoždění</button>
         </div>
       </div>
+
       <div id="resultsNotice" class="notice" hidden></div>
       <div id="resultsList" class="results-list">
         <div class="empty-state">
-          <div class="empty-illustration">↗</div>
-          <h3>Najdeme cestu od dveří ke dveřím</h3>
-          <p>Nemusíš znát název zastávky. Vyber obec a plánovač sám najde dostupné zastávky v jejím okolí.</p>
+          <h3>Naplánuj první cestu</h3>
+          <p>Každý spoj zobrazí všechny zastávky v pořadí, odjezdy a příjezdy, přestupy i pěší úseky.</p>
         </div>
       </div>
     </section>
 
     <section class="history-panel" id="historyPanel">
       <div class="history-heading">
-        <div><div class="section-kicker">MOJE POZOROVÁNÍ</div><h2>Historie zpoždění</h2><p>Volitelně si můžeš ukládat pozorovaná zpoždění do tohoto prohlížeče.</p></div>
-        <button id="exportHistory" class="secondary-button" type="button">Export CSV ↓</button>
+        <div>
+          <p class="section-kicker">VLASTNÍ ZÁZNAMY</p>
+          <h2>Historie zpoždění</h2>
+          <p>Ukládej pozorování z živých údajů do tohoto prohlížeče.</p>
+        </div>
+        <button id="exportHistory" class="secondary-button" type="button">Export CSV</button>
       </div>
-      <div class="history-stats" id="historyStats"><div><strong>0</strong><span>uložených pozorování</span></div><div><strong>—</strong><span>průměrné zpoždění</span></div><div><strong>—</strong><span>nejčastější dopravce</span></div></div>
-      <p class="history-note">Tato historie se vytváří pouze z ručně uložených pozorování v tomto prohlížeči. Není to oficiální archiv dopravce ani historická databáze všech jízd.</p>
+      <div class="history-stats" id="historyStats">
+        <div><strong>0</strong><span>uložených pozorování</span></div>
+        <div><strong>—</strong><span>průměrné zpoždění</span></div>
+        <div><strong>—</strong><span>nejčastější dopravce</span></div>
+      </div>
+      <p class="history-note">Jde pouze o ručně uložená pozorování v tomto zařízení. Nejde o oficiální archiv dopravce.</p>
     </section>
 
-    <section class="about-grid" id="about">
-      <article class="info-card">
-        <div class="info-icon">◉</div><h3>Odhad přestupu, ne hádání</h3>
-        <p>Plánovač předává minimální čas na přestup skutečnému dopravnímu algoritmu. Spojiq navíc rozlišuje přestup od pokračování stejným vozidlem.</p>
-      </article>
-      <article class="info-card">
-        <div class="info-icon">⌁</div><h3>Živá data, když jsou k dispozici</h3>
-        <p>Zpoždění a zrušení se zobrazují pouze tehdy, když je poskytne datový zdroj. Bez živých dat zůstává uveden plánovaný čas.</p>
-      </article>
-      <article class="info-card">
-        <div class="info-icon">▤</div><h3>Jízdní řády pod kontrolou</h3>
-        <p>GitHub Actions každý večer kontroluje nové vydání českých jízdních řádů, ukládá archiv do GitHub Releases a hlídá konec platnosti kalendářů.</p>
-      </article>
-    </section>
-
-    <footer class="footer">
-      <div class="footer-brand">Spojiq <span>· Cestuj chytřeji</span></div>
+    <footer class="site-footer" id="about">
+      <div class="footer-brand"><strong>Spojiq</strong><span>Nezávislý plánovač veřejné dopravy</span></div>
       <div class="footer-links">
         <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Zdroje Transitous</a>
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
-        <a href="https://github.com/tangero/jizdni-rady-czech-republic" target="_blank" rel="noopener">České GTFS</a>
-        <a href="https://github.com/motis-project/motis" target="_blank" rel="noopener">MOTIS</a>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+        <a href="https://github.com/odds-and-routes/spojiq" target="_blank" rel="noopener">Zdrojový kód a kontakt</a>
       </div>
-      <p>Spojiq je nezávislý nekomerční projekt. Není oficiální aplikací dopravce ani IDOSu. Dostupnost spojů a živých dat závisí na zdrojích třetích stran.</p>
+      <p>Spojiq není oficiální aplikací dopravce ani IDOSu. Dostupnost spojů, pěších tras a živých údajů závisí na zdrojích třetích stran.</p>
     </footer>
   </main>
 
