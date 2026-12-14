@@ -75,3 +75,26 @@ test('vzdálenost mezi GPS souřadnicemi se počítá v metrech', () => {
   const distance = Core.distanceMeters({ lat: 50, lon: 14 }, { lat: 50, lon: 14.01 });
   assert.ok(distance > 700 && distance < 730);
 });
+
+
+test('odpočet do prvního odjezdu vrací čitelný počet minut', () => {
+  const now = Date.parse('2026-12-14T10:00:00Z');
+  const result = Core.departureCountdown('2026-12-14T10:07:00Z', now);
+  assert.deepEqual(result, {
+    minutes: 7,
+    label: 'za 7 min',
+    timestamp: Date.parse('2026-12-14T10:07:00Z')
+  });
+});
+
+test('odpočet správně označí okamžitý a právě minulý odjezd', () => {
+  const now = Date.parse('2026-12-14T10:00:00Z');
+  assert.equal(Core.departureCountdown(now, now).label, 'právě teď');
+  assert.equal(Core.departureCountdown(now - 180000, now).label, 'před 3 min');
+});
+
+test('odpočet se nezobrazuje pro vzdálené nebo dávno minulé spoje', () => {
+  const now = Date.parse('2026-12-14T10:00:00Z');
+  assert.equal(Core.departureCountdown(now + 4 * 60 * 60 * 1000, now), null);
+  assert.equal(Core.departureCountdown(now - 11 * 60 * 1000, now), null);
+});

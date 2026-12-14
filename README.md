@@ -21,6 +21,8 @@ Spojiq je nezávislý plánovač veřejné dopravy v České republice.
 - Přestupy rozdělené na čas mezi spoji, pěší přesun a volnou rezervu.
 - Pěší úseky s možností otevřít navigaci přes aktuální GPS.
 - Automatické obnovení dostupných živých údajů každé 3 minuty.
+- Na blízké odjezdy upozorní živé odpočítávání prvního spoje; jasně rozlišuje časy z jízdního řádu a z živého zdroje.
+- Na mobilu jsou odjezdy, časy zastávek a zpoždění výrazně větší a čitelnější.
 - Zrušené spoje se nenabízejí jako použitelné možnosti.
 
 ## Mapa skutečných poloh autobusů
@@ -38,10 +40,16 @@ Při plánování z adresy nebo GPS se předává souřadnice do MOTIS spolu s p
 ## Živá data a zdroje
 Plánování a geokódování zastávek zajišťuje Transitous/MOTIS. Adresní záložní našeptávač používá Photon a Open-Meteo. Zpoždění a zrušení se zobrazí pouze tehdy, když je konkrétní datový zdroj poskytuje.
 
+### IREDO a IDOS
+- Oficiální živá tabule IREDO je dostupná na https://tabule.oredo.cz/idspublic/. Zobrazuje odjezdy ze zastávek, zpoždění a polohy spojů v Královéhradeckém a Pardubickém kraji.
+- Pro IREDO jsme zatím nenašli oficiálně popsané veřejné JSON/GTFS-Realtime rozhraní určené pro přímé přebírání dat třetími aplikacemi. Spojiq proto otevírá přímo oficiální živou tabuli a nepoužívá nezdokumentované interní endpointy ani nepřebírá data z neoficiálního agregátoru.
+- IDOS zobrazuje zpoždění, pokud je obdrží z dispečerského systému dopravce. Rozhraní CHAPS/CRWS pro externí vývojáře vyžaduje individuální schválení přístupu; Spojiq proto neobchází IDOS scrapingem webové stránky. IDOS lze otevřít vedle výsledků pro porovnání.
+
 ## Jízdní řády
 GitHub Actions kontrolují české jízdní řády každý den dopoledne a večer. Nový archiv se ověří a uloží do GitHub Releases.
 
 ## Vydání
+- **v1.5.0** – výrazně větší mobilní odjezdy a zpoždění, živý odpočet do prvního spoje, přímé odkazy na oficiální živou tabuli IREDO a srovnání v IDOSu
 - **v1.4.0** – přívětivější mobilní GUI, blízké zastávky podle polohy, chytrá shoda názvů, poslední místa a mapa skutečných autobusů PID
 - **v1.3.0** – kompletní nové rozhraní, skutečné vyhledávání zastávek, GPS/adresní poloha a všechny mezilehlé zastávky
 - **v1.2.0** – zrušené spoje, pěší GPS navigace, živá obnova a filtry dopravy
