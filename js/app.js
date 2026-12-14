@@ -1061,7 +1061,7 @@
       const title = $('scheduleTitle'), desc = $('scheduleDescription'), banner = $('scheduleBanner');
       if (data.cacheReleaseUrl) {
         $('scheduleBanner').querySelector('.banner-link').href = data.cacheReleaseUrl;
-        $('scheduleBanner').querySelector('.banner-link').textContent = 'Archiv SpojIQ ↗';
+        $('scheduleBanner').querySelector('.banner-link').textContent = 'Archiv SpojIQ';
       }
       if (data.cachedReleaseTag) {
         const pub = data.sourcePublishedAt ? new Date(data.sourcePublishedAt) : null;
