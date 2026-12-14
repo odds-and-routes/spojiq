@@ -9,9 +9,13 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 </head>
 <body>
+  <div class="season-effects" aria-hidden="true">
+    <span class="season-particle"></span><span class="season-particle"></span>
+    <span class="season-particle"></span><span class="season-particle"></span>
+    <span class="season-particle"></span><span class="season-particle"></span>
+  </div>
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="./" aria-label="Spojiq – hlavní stránka">
@@ -195,9 +199,6 @@
           <a class="regional-live-link iredo" href="https://tabule.oredo.cz/idspublic/" target="_blank" rel="noopener">
             <strong>IREDO živě</strong><span>Odjezdy · zpoždění · poloha spojů</span>
           </a>
-          <a class="regional-live-link idos" href="https://idos.cz/vlakyautobusymhdvse/spojeni/" target="_blank" rel="noopener">
-            <strong>Ověřit v IDOSu</strong><span>Srovnat aktuální údaje dopravce</span>
-          </a>
           <button type="button" class="refresh-live-button" id="refreshLiveButton" disabled>Obnovit zpoždění</button>
         </div>
       </div>
@@ -211,53 +212,25 @@
       </div>
     </section>
 
-    <section class="vehicle-map-panel" id="vehicleMapSection">
-      <div class="vehicle-map-heading">
+    <section class="live-network-panel" id="liveNetwork">
+      <div class="live-network-heading">
         <div>
-          <p class="section-kicker">ŽIVÁ DOPRAVA</p>
-          <h2>Kde právě jedou autobusy?</h2>
-          <p>Skutečné GPS polohy autobusů a regionálních autobusů PID. Pro živé odjezdy a polohy v Královéhradeckém a Pardubickém kraji otevři oficiální mapu IREDO.</p>
-        </div>
-        <div class="vehicle-heading-links">
-          <a class="vehicle-source-link" href="https://mapa.pid.cz/" target="_blank" rel="noopener">Oficiální mapa PID</a>
-          <a class="vehicle-source-link" href="https://pid.cz/o-systemu/opendata/" target="_blank" rel="noopener">Zdroj dat PID</a>
-          <a class="vehicle-source-link" href="https://tabule.oredo.cz/idspublic/" target="_blank" rel="noopener">Živá mapa IREDO</a>
+          <p class="section-kicker">ŽIVÁ DOPRAVA BEZ REGISTRACE</p>
+          <h2>Kde se podívat na skutečné polohy vozů?</h2>
+          <p>Spojiq nepotřebuje žádné API klíče. Otevři přímo oficiální živý přehled svého dopravního systému.</p>
         </div>
       </div>
-
-      <form class="vehicle-key-form" id="vehicleKeyForm">
-        <div class="vehicle-key-copy">
-          <strong>Zapnout skutečné polohy vozidel</strong>
-          <span>Golemio vyžaduje bezplatný API klíč. Vložený klíč se uloží jen v tomto prohlížeči a posílá se přímo Golemiu.</span>
-        </div>
-        <div class="vehicle-key-controls">
-          <input id="vehicleApiKey" type="password" placeholder="Vlož Golemio API klíč" autocomplete="off" aria-label="Golemio API klíč">
-          <button type="submit" class="vehicle-key-save">Zapnout mapu</button>
-          <button type="button" id="clearVehicleKey" class="vehicle-key-clear">Odebrat klíč</button>
-          <a href="https://api.golemio.cz/api-keys" target="_blank" rel="noopener">Získat klíč zdarma</a>
-        </div>
-      </form>
-
-      <div class="vehicle-map-toolbar">
-        <div class="vehicle-map-status">
-          <span class="vehicle-status-dot"></span>
-          <span id="vehicleMapStatus">Pro zobrazení živých poloh vlož Golemio API klíč.</span>
-        </div>
-        <div class="vehicle-map-actions">
-          <input id="vehicleLineFilter" type="search" placeholder="Filtrovat linku" aria-label="Filtrovat autobusy podle linky">
-          <label class="vehicle-auto-toggle"><input id="vehicleAutoRefresh" type="checkbox" checked> Automaticky obnovit po 30 s</label>
-          <button type="button" id="refreshVehicleMap" class="vehicle-refresh-button">Obnovit mapu</button>
-        </div>
+      <div class="live-network-grid">
+        <a class="network-card network-iredo" href="https://tabule.oredo.cz/idspublic/" target="_blank" rel="noopener">
+          <span class="network-symbol" aria-hidden="true">I</span>
+          <span class="network-copy"><strong>IREDO živě</strong><small>Odjezdy, zpoždění a poloha spojů v Královéhradeckém a Pardubickém kraji.</small><b>Otevřít živou tabuli <span aria-hidden="true">↗</span></b></span>
+        </a>
+        <a class="network-card network-pid" href="https://mapa.pid.cz/" target="_blank" rel="noopener">
+          <span class="network-symbol" aria-hidden="true">P</span>
+          <span class="network-copy"><strong>Pražská integrovaná doprava</strong><small>Oficiální mapa aktuálních poloh vozidel PID.</small><b>Otevřít mapu vozidel <span aria-hidden="true">↗</span></b></span>
+        </a>
       </div>
-
-      <div class="vehicle-map-count" id="vehicleMapCount">Zatím bez načtených vozidel</div>
-      <div id="vehicleMap" class="vehicle-map" role="application" aria-label="Mapa aktuálních poloh autobusů PID"></div>
-      <div class="vehicle-map-legend">
-        <span><i class="legend-dot on-time"></i> Včas / bez zpoždění</span>
-        <span><i class="legend-dot small-delay"></i> Menší zpoždění</span>
-        <span><i class="legend-dot big-delay"></i> Výraznější zpoždění</span>
-        <span class="vehicle-map-disclaimer">Poloha a čas odpovídají poslednímu hlášení vozidla.</span>
-      </div>
+      <p class="live-network-note">Bez zadávání klíče, účtu nebo registrace. Rozsah živých údajů závisí na konkrétním dopravním systému.</p>
     </section>
 
     <section class="history-panel" id="historyPanel">
@@ -289,7 +262,6 @@
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="js/core.js"></script>
   <script src="js/app.js"></script>
 </body>
