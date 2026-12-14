@@ -1,4 +1,4 @@
-name: Publish SpojIQ and refresh timetables
+name: Publish Spojiq and refresh timetables
 
 on:
   push:
@@ -62,6 +62,7 @@ jobs:
           node --check js/app.js
           node --check sw.js
           node --input-type=module --check < functions/api/geocode.js
+          node --test tests/*.test.js
 
       - name: Set up Python
         if: steps.install.outputs.ready == 'true'
@@ -156,6 +157,17 @@ jobs:
               --title "SpojIQ 1.1.2 – spolehlivější našeptávač" \
               --latest \
               --notes "Když jeden zdroj neodpoví, SpojIQ zkusí druhý. Vyhledávání měst a obcí už nezůstane viset na načítání."
+          fi
+
+          if gh release view v1.2.0 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "Spojiq 1.2.0 already exists."
+          else
+            gh release create v1.2.0 \
+              --repo "$GH_REPO" \
+              --target main \
+              --title "Spojiq 1.2.0 – přehlednější cesty a živá data" \
+              --latest \
+              --notes "Zrušené spoje se už nenabízejí jako použitelné. Přidána GPS navigace pěších úseků, srozumitelnější přestupní časy a vzdálenosti, automatické obnovování dostupných zpoždění, průběžná aktualizace výchozího času a filtry vlaků, autobusů a MHD. Nový vzhled výsledků lépe funguje i na mobilu."
           fi
 
       - name: Prepare Pages artifact
