@@ -181,6 +181,17 @@ jobs:
               --notes "Kompletně přepracované rozhraní bez emoji. Vyhledávání adres, obcí a konkrétních zastávek přes MOTIS. Tlačítko Moje poloha s reverzním určením adresy a plánováním pěšího přístupu k nejbližší zastávce. Všechny mezilehlé zastávky jednotlivých spojů jsou nyní viditelné přímo ve výsledku. Nové responzivní rozložení pro mobil i počítač."
           fi
 
+          if gh release view v1.4.0 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "Spojiq 1.4.0 already exists."
+          else
+            gh release create v1.4.0 \
+              --repo "$GH_REPO" \
+              --target main \
+              --title "Spojiq 1.4.0 – okolní zastávky, poslední místa a mapa autobusů" \
+              --latest \
+              --notes "Přívětivější a světlejší rozhraní s většími ovládacími prvky pro mobil. Chytřejší našeptávač s přesnější shodou názvu a polohovým zvýhodněním. Automatický seznam nejbližších zastávek v okolí adresy nebo GPS. Historie posledních vybraných míst uložená lokálně. Nová mapa skutečných GPS poloh autobusů PID přes oficiální Golemio Vehicle Positions API; vyžaduje bezplatný Golemio API klíč. Přehledné zobrazení zpoždění a automatická obnova každých 30 sekund."
+          fi
+
       - name: Prepare Pages artifact
         if: steps.install.outputs.ready == 'true'
         run: |
