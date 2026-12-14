@@ -28,6 +28,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STATUS_PATH = ROOT / "data" / "schedule-status.json"
 UPSTREAM_REPO = "tangero/jizdni-rady-czech-republic"
 CACHE_RELEASE_TAG = "schedules-current"
+INTERNAL_RELEASE_TITLE = "Interní data jízdních řádů"
+INTERNAL_RELEASE_NOTES = "Technický archiv jízdních řádů pro aktualizace SpojIQ. Verze aplikace najdeš v hlavních vydáních."
 USER_AGENT = "SpojIQ-GTFS-Monitor/2.0 (+GitHub Actions; open-source non-commercial project)"
 
 
@@ -212,12 +214,24 @@ def sync_release_asset(repo: str, token: str, archive_path: Path, asset_name: st
         create = gh_run([
             "release", "create", CACHE_RELEASE_TAG, str(archive_path),
             "--repo", repo,
-            "--title", "SpojIQ – aktuální české jízdní řády",
-            "--notes", "Automaticky udržovaná kopie posledního ověřeného vydání GTFS z CIS JŘ.\n\nZdroj: " + source_tag + " v repozitáři " + UPSTREAM_REPO + ".\nTento archiv slouží pro uchování verze a kontrolu platnosti; samotné plánování tras v aplikaci zajišťuje Transitous/MOTIS."
+            "--draft",
+            "--title", INTERNAL_RELEASE_TITLE,
+            "--notes", INTERNAL_RELEASE_NOTES
         ], env)
         if create.returncode != 0:
             raise RuntimeError("Nepodařilo se vytvořit GitHub Release: " + (create.stderr or create.stdout)[-1200:])
     else:
+        # Keep the timetable archive as a draft so it does not clutter the
+        # public Releases page, which is reserved for user-facing app versions.
+        edit = gh_run([
+            "release", "edit", CACHE_RELEASE_TAG,
+            "--repo", repo,
+            "--draft",
+            "--title", INTERNAL_RELEASE_TITLE,
+            "--notes", INTERNAL_RELEASE_NOTES,
+        ], env)
+        if edit.returncode != 0:
+            raise RuntimeError("Nepodařilo se skrýt technický archiv mezi drafty: " + (edit.stderr or edit.stdout)[-1200:])
         upload = gh_run(["release", "upload", CACHE_RELEASE_TAG, str(archive_path), "--repo", repo, "--clobber"], env)
         if upload.returncode != 0:
             raise RuntimeError("Nepodařilo se nahrát archiv do GitHub Releases: " + (upload.stderr or upload.stdout)[-1200:])
