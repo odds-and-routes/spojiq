@@ -513,7 +513,6 @@
         type:'ADDRESS',source:'gps',isCurrentLocation:true,addressLabel
       };
       choosePlace(which,place);
-      if (state.vehicleMap) state.vehicleMap.setView([coords.lat,coords.lon],12);
       showToast(address ? 'Poloha určena: '+addressLabel : 'GPS poloha určena. Hledám zastávky v okolí.');
     } catch (error) {
       const messages = {
