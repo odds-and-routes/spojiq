@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spojiq-shell-v3';
+const CACHE_NAME = 'spojiq-shell-v4';
 const SHELL = ['./', './index.html', './css/style.css', './js/core.js', './js/app.js', './manifest.webmanifest', './assets/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -10,6 +10,12 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Geocoding is always network-only. Never leave a stale "searching" response
+  // or an old API result in the shell cache.
+  if (url.pathname.endsWith('/api/geocode')) {
+    event.respondWith(fetch(request));
+    return;
+  }
   // Timetable status is network-first so the expiration monitor is never hidden by a stale cache.
   if (url.pathname.endsWith('/schedule-status.json')) {
     const stableStatusKey = new Request(new URL('./data/schedule-status.json', self.registration.scope).href);
