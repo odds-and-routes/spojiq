@@ -1,13 +1,13 @@
 {
   "name": "Spojiq – plánovač veřejné dopravy",
   "short_name": "Spojiq",
-  "description": "Plánování cest podle adres, obcí a konkrétních zastávek v České republice.",
+  "description": "Plánovač spojení se zastávkami v okolí, GPS, historií míst a mapou živých autobusů PID.",
   "lang": "cs",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6f9",
-  "theme_color": "#172b42",
+  "background_color": "#f1f8f6",
+  "theme_color": "#147d78",
   "icons": [
     { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
