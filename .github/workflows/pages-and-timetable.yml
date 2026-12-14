@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 25
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -181,6 +181,18 @@ jobs:
       - name: Deploy to GitHub Pages
         if: steps.install.outputs.ready == 'true'
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Retry GitHub Pages deployment once
+        if: steps.install.outputs.ready == 'true' && steps.deployment.outcome == 'failure'
+        id: deployment_retry
+        continue-on-error: true
+        shell: bash
+        run: sleep 5
+
+      - name: Run GitHub Pages deployment retry
+        if: steps.install.outputs.ready == 'true' && steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       - name: Smoke test hosted Cloudflare geocoder
