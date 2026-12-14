@@ -239,6 +239,55 @@
     return list;
   }
 
+  function normalizeSearchText(value) {
+    return String(value || '').trim().toLocaleLowerCase('cs-CZ')
+      .normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  function editDistance(a, b) {
+    const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+    for (let i = 1; i <= a.length; i++) {
+      let diagonal = row[0];
+      row[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const previous = row[j];
+        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+        diagonal = previous;
+      }
+    }
+    return row[b.length];
+  }
+
+  function placeMatchScore(place, query) {
+    const q = normalizeSearchText(query);
+    if (!q) return 0;
+    const name = normalizeSearchText(place?.name);
+    const city = normalizeSearchText(place?.city);
+    const combined = (name + ' ' + city + ' ' + normalizeSearchText(place?.district)).trim();
+    if (name === q) return 0;
+    if (city === q) return 1;
+    if (name.startsWith(q)) return 2;
+    if (city.startsWith(q)) return 3;
+    if (name.includes(q)) return 4;
+    if (city.includes(q) || combined.includes(q)) return 5;
+    const tokens = q.split(' ').filter(Boolean);
+    if (tokens.length > 1 && tokens.every(token => combined.includes(token))) return 6;
+    const distance = Math.min(editDistance(q, name), editDistance(q, combined));
+    const tolerance = q.length >= 5 ? 1 : 0;
+    return distance <= tolerance ? 10 + distance : 100;
+  }
+
+  function distanceMeters(a, b) {
+    const lat1 = Number(a?.lat), lon1 = Number(a?.lon);
+    const lat2 = Number(b?.lat), lon2 = Number(b?.lon);
+    if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return Infinity;
+    const radians = value => value * Math.PI / 180;
+    const dLat = radians(lat2 - lat1), dLon = radians(lon2 - lon1);
+    const h = Math.sin(dLat / 2) ** 2 +
+      Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2);
+    return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+
   function placeParameter(place) {
     if (!place || typeof place !== 'object') return '';
     if (place.stopId) return String(place.stopId);
@@ -269,6 +318,7 @@
     asDate, minutesBetween, formatTime, formatDateTime, durationLabel, modeMeta,
     isTransitLeg, placeName, actualOrScheduled, delayMinutes, delayText,
     timestampReasonText, getStopsForLeg, analyzeTransfers, itineraryTimes,
+    placeMatchScore, distanceMeters, normalizeSearchText,
     placeParameter, isCancelledRecord, transportCategory, assessItinerary, sortItineraries,
     formatPlatform, placeLiveStatus
   };
