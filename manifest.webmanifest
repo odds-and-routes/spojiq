@@ -1,0 +1,14 @@
+{
+  "name": "SpojIQ – chytrý vyhledávač spojení",
+  "short_name": "SpojIQ",
+  "description": "Vyhledávání vlaků, autobusů a MHD v České republice.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#101c2d",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

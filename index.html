@@ -1,689 +1,229 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="cs">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101b2c">
-<title>SpojIQ — chytrý vyhledávač spojení</title>
-<style>
-:root{
-  --bg:#f4f7fb;--ink:#14243a;--muted:#718096;--line:#e3e9f1;--navy:#101b2c;--navy2:#192940;
-  --teal:#12b8a6;--teal2:#0b8f85;--lime:#c8f169;--white:#fff;--amber:#e7a33b;--red:#d65e5e;
-  --shadow:0 18px 50px rgba(24,42,67,.09);--radius:22px;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.45}
-button,input,select{font:inherit}
-button{cursor:pointer}
-a{color:inherit}
-.shell{max-width:1210px;margin:0 auto;padding:0 28px}
-.topbar{height:78px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center}
-.topbar-inner{display:flex;align-items:center;justify-content:space-between;width:100%}
-.brand{display:flex;gap:12px;align-items:center;text-decoration:none;font-weight:850;letter-spacing:-.04em;font-size:21px}
-.brand-mark{width:38px;height:38px;border-radius:13px;background:var(--navy);display:grid;place-items:center;color:var(--lime);font-size:21px;box-shadow:0 6px 14px rgba(16,27,44,.18)}
-.brand small{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#91a0b3;display:block;margin-top:-2px;font-weight:750}
-.nav{display:flex;align-items:center;gap:28px;color:#63748a;font-size:13px;font-weight:650}
-.nav a{text-decoration:none}.nav a:hover{color:var(--teal2)}
-.top-actions{display:flex;align-items:center;gap:10px}
-.data-pill{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#effbf8;border:1px solid #d1f1e9;border-radius:999px;color:#157e72;font-size:11px;font-weight:800;white-space:nowrap}
-.dot{width:7px;height:7px;border-radius:100%;background:#18b78e;box-shadow:0 0 0 4px rgba(24,183,142,.12)}
-.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:800;font-size:12px;transition:.18s ease;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn:hover{transform:translateY(-1px)}
-.btn-dark{background:var(--navy);color:#fff;box-shadow:0 7px 16px rgba(16,27,44,.13)}
-.btn-dark:hover{background:#20334d}
-.btn-primary{background:var(--teal);color:#052c2a;box-shadow:0 7px 18px rgba(18,184,166,.2)}
-.btn-primary:hover{background:#2ac8b6}
-.btn-light{background:#f2f6fa;color:#4e627a;border:1px solid var(--line)}
-.btn-ghost{background:transparent;color:#65778d;border:1px solid var(--line)}
-.btn:disabled{opacity:.55;cursor:wait;transform:none}
-main{padding:45px 0 70px}
-.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:28px}
-.eyebrow{display:flex;align-items:center;gap:9px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:850;color:var(--teal2);margin-bottom:14px}
-.eyebrow:before{content:"";width:22px;height:2px;background:var(--teal);border-radius:3px}
-h1{font-size:clamp(34px,4vw,48px);letter-spacing:-.055em;line-height:1.04;margin:0;color:var(--navy);font-weight:850}
-h1 span{color:var(--teal2)}
-.hero p{font-size:14px;color:#6f7e91;max-width:560px;margin:14px 0 0;line-height:1.65}
-.hero-side{display:flex;gap:10px;align-items:center;padding-bottom:4px}
-.hero-stat{border-left:1px solid var(--line);padding:5px 0 5px 18px;min-width:95px}
-.hero-stat strong{font-size:19px;color:var(--navy);display:block;letter-spacing:-.03em}
-.hero-stat span{color:#8794a5;font-size:10px;font-weight:650}
-.source-banner{display:none;margin:0 0 18px;border-radius:13px;padding:12px 15px;font-size:12px;line-height:1.5;align-items:flex-start;gap:10px}
-.source-banner.show{display:flex}.source-banner.info{background:#edf7ff;border:1px solid #d5eaff;color:#315d80}.source-banner.warn{background:#fff8e9;border:1px solid #f5e5c2;color:#8b641e}.source-banner.error{background:#fff0ef;border:1px solid #f4d7d5;color:#9e4a47}.source-banner.ok{background:#edf9f4;border:1px solid #d4eee2;color:#286d56}
-.search-card{background:#fff;border:1px solid #e9eef4;border-radius:var(--radius);box-shadow:var(--shadow);padding:25px 27px 22px;position:relative;overflow:visible}
-.search-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:21px;gap:15px}
-.search-head h2{margin:0;font-size:18px;letter-spacing:-.025em;color:var(--navy)}
-.search-head p{margin:4px 0 0;color:#8a97a8;font-size:11px}
-.mode-label{background:#f2f6fa;border-radius:9px;padding:7px 10px;color:#76869a;font-size:10px;font-weight:800;white-space:nowrap}
-.route-grid{display:grid;grid-template-columns:1fr 44px 1fr;gap:11px;align-items:end}
-.field label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:850;color:#718096;margin:0 0 8px 2px}
-.input-wrap{position:relative}
-.input-wrap .field-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8293a8;font-size:15px;pointer-events:none}
-.input-wrap input,.field select{width:100%;height:49px;border:1px solid #e1e8f0;background:#fbfcfe;border-radius:12px;padding:0 14px 0 42px;color:#1d2d43;font-size:13px;font-weight:650;outline:none;transition:.16s}
-.input-wrap input:focus,.field select:focus{border-color:#61cfc1;box-shadow:0 0 0 3px rgba(18,184,166,.11);background:white}
-.input-wrap input::placeholder{color:#a8b3c1;font-weight:500}
-.swap-wrap{display:flex;justify-content:center;align-items:end;height:49px}
-.swap-btn{width:37px;height:37px;border-radius:11px;background:#f0f5f8;border:1px solid #e5ecf2;color:#4d7380;font-size:19px;display:grid;place-items:center;margin-bottom:6px;transition:.18s}
-.swap-btn:hover{background:#e2f8f3;color:var(--teal2);transform:rotate(180deg)}
-.options-grid{display:grid;grid-template-columns:1.05fr 1fr 1fr 1fr 1.05fr;gap:12px;margin-top:17px;align-items:end}
-.field select{padding-left:13px;cursor:pointer;color:#26384f}
-.field select option{color:#26384f}
-.search-bottom{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:20px;padding-top:17px;border-top:1px solid #edf1f5}
-.checks{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.check-label{font-size:11px;color:#69798e;display:flex;align-items:center;gap:7px;font-weight:650}
-.check-label input{accent-color:var(--teal2);width:14px;height:14px}
-.search-actions{display:flex;gap:9px;align-items:center}
-.search-btn{height:44px;padding:0 22px;border-radius:12px;font-size:12px}
-.demo-btn{background:transparent;color:#8492a4;border:0;font-size:11px;font-weight:750;padding:8px}
-.demo-btn:hover{color:var(--teal2)}
-.data-foot{display:flex;justify-content:space-between;gap:15px;color:#9aa6b5;font-size:10px;margin-top:13px}
-.data-foot strong{color:#6a7e92;font-weight:750}
-.results-section{margin-top:31px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.75fr);gap:22px;align-items:start}
-.results-main{min-width:0}
-.results-title{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:13px}
-.results-title h2{margin:0;font-size:18px;color:var(--navy);letter-spacing:-.03em}
-.results-title .sub{font-size:11px;color:#8794a5;margin-top:3px}
-.sort-chip{font-size:10px;font-weight:800;color:#6d7d91;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
-.empty-state{padding:28px;border-radius:18px;background:#fff;border:1px dashed #d9e2ec;text-align:center;color:#8794a5}
-.empty-icon{width:46px;height:46px;margin:0 auto 12px;border-radius:15px;background:#eff8f6;color:var(--teal2);display:grid;place-items:center;font-size:22px}
-.empty-state strong{display:block;color:#34465d;font-size:14px;margin-bottom:5px}
-.empty-state p{font-size:11px;margin:0;line-height:1.6}
-.route-card{background:#fff;border:1px solid #e7edf3;border-radius:18px;padding:18px 19px 16px;margin-bottom:12px;box-shadow:0 7px 24px rgba(24,42,67,.045);transition:.18s}
-.route-card:hover{border-color:#c7eae4;box-shadow:0 12px 26px rgba(24,42,67,.075);transform:translateY(-1px)}
-.route-card.demo{border-style:dashed}
-.route-mainline{display:grid;grid-template-columns:75px 1fr 75px auto;gap:13px;align-items:center}
-.time-big{font-size:25px;letter-spacing:-.05em;font-weight:850;color:var(--navy);line-height:1.05}
-.station-mini{font-size:10px;color:#8492a3;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px}
-.route-track{display:flex;align-items:center;gap:0;min-width:0}
-.track-line{height:2px;background:#dce7ed;flex:1;position:relative}
-.track-line:before,.track-line:after{content:"";width:6px;height:6px;border-radius:100%;background:#91a8b8;position:absolute;top:-2px}
-.track-line:before{left:0}.track-line:after{right:0}
-.track-middle{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:72px}
-.track-middle b{font-size:10px;color:#516579;font-weight:800;white-space:nowrap}
-.track-middle span{font-size:9px;color:#9aa6b5;white-space:nowrap}
-.route-badge{justify-self:end;border-radius:9px;padding:7px 9px;font-size:9px;font-weight:850;white-space:nowrap}
-.badge-direct{background:#e9f8f3;color:#258064}.badge-safe{background:#e8f7f4;color:#178477}.badge-caution{background:#fff4df;color:#9a6c20}.badge-risk{background:#ffeded;color:#b54d4d}.badge-demo{background:#f2f3f7;color:#818da0}
-.route-meta{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin:12px 0 12px 1px;font-size:10px;color:#8794a5}
-.route-meta strong{color:#52657b;font-weight:800}
-.meta-sep{width:3px;height:3px;border-radius:50%;background:#c0cad5}
-.legs{display:flex;flex-direction:column;gap:7px;background:#f8fafc;border-radius:12px;padding:11px 12px}
-.leg{display:grid;grid-template-columns:29px 56px minmax(0,1fr) auto;gap:9px;align-items:center;font-size:10px}
-.leg-icon{width:26px;height:26px;border-radius:8px;background:#eaf1f5;color:#496579;display:grid;place-items:center;font-size:13px}
-.leg-time{font-weight:850;color:#34485e;font-size:11px}
-.leg-line{min-width:0;color:#50647b;line-height:1.4}
-.leg-line strong{font-weight:800;color:#293c52}
-.leg-sub{font-size:9px;color:#98a4b2}
-.leg-duration{font-size:9px;color:#8997a7;white-space:nowrap}
-.transfer-row{padding:5px 0 5px 36px;display:flex;gap:8px;align-items:center;font-size:9px;color:#8a6b31}
-.transfer-row:before{content:"↳";font-size:13px;color:#d6a84a}
-.route-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px}
-.confidence{display:flex;align-items:center;gap:9px;min-width:0}
-.confidence-ring{width:32px;height:32px;border-radius:50%;border:3px solid #cceee5;color:#21846f;display:grid;place-items:center;font-size:9px;font-weight:900;flex-shrink:0}
-.confidence.risk .confidence-ring{border-color:#f3dcac;color:#9a6d22}
-.confidence.bad .confidence-ring{border-color:#efcaca;color:#b34b4b}
-.confidence-text strong{display:block;font-size:10px;color:#4e6479}
-.confidence-text span{display:block;font-size:9px;color:#9aa6b5}
-.card-actions{display:flex;gap:6px;align-items:center}
-.mini-btn{background:white;border:1px solid #e5ebf1;color:#76869a;border-radius:8px;padding:7px 9px;font-size:9px;font-weight:800}
-.mini-btn:hover{background:#f1fbf8;color:#188779;border-color:#ccece5}
-.sidebar{display:flex;flex-direction:column;gap:14px}
-.side-card{background:#fff;border:1px solid #e7edf3;border-radius:18px;padding:18px 18px 17px}
-.side-card h3{font-size:13px;color:var(--navy);margin:0 0 12px;letter-spacing:-.02em}
-.side-card p{font-size:10px;color:#8391a3;line-height:1.65;margin:0}
-.score-explainer{background:var(--navy);color:white;position:relative;overflow:hidden;border:0}
-.score-explainer:after{content:"";position:absolute;width:150px;height:150px;border:1px solid rgba(200,241,105,.13);border-radius:50%;right:-62px;top:-67px;box-shadow:0 0 0 22px rgba(200,241,105,.035),0 0 0 45px rgba(200,241,105,.025)}
-.score-explainer h3{color:#fff;position:relative;z-index:1}
-.score-explainer p{color:#a7b7c9;position:relative;z-index:1}
-.score-explainer .formula{margin-top:13px;border-top:1px solid rgba(255,255,255,.12);padding-top:12px;font-size:10px;color:#d5e3ee;position:relative;z-index:1;line-height:1.7}
-.formula b{color:var(--lime)}
-.source-row{display:flex;gap:10px;align-items:flex-start;margin:11px 0 0}
-.source-icon{width:26px;height:26px;flex-shrink:0;border-radius:8px;background:#eff5f7;display:grid;place-items:center;color:#5e7888;font-size:12px}
-.source-row strong{display:block;font-size:10px;color:#475c72;margin-bottom:2px}
-.source-row span{display:block;font-size:9px;color:#99a5b2;line-height:1.5}
-.source-row a{color:#168c81;text-decoration:none;font-weight:750}
-.feature-strip{margin-top:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
-.feature{background:#fff;border:1px solid #e8edf3;border-radius:15px;padding:16px;display:flex;gap:12px;align-items:flex-start}
-.feature-ico{width:34px;height:34px;border-radius:10px;background:#eff8f6;color:#178d80;display:grid;place-items:center;flex-shrink:0;font-size:16px}
-.feature strong{display:block;font-size:11px;color:#3b4d63;margin:1px 0 4px}
-.feature span{display:block;font-size:9px;color:#8c99a8;line-height:1.5}
-footer{background:#fff;border-top:1px solid var(--line);padding:22px 0;color:#9aa6b4;font-size:10px}
-.footer-inner{display:flex;justify-content:space-between;gap:15px;align-items:center}
-.footer-inner a{color:#718397;text-decoration:none}.footer-inner a:hover{color:var(--teal2)}
-.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(9,20,35,.55);z-index:20;padding:20px;align-items:center;justify-content:center}
-.modal-backdrop.open{display:flex}
-.modal{width:min(560px,100%);background:#fff;border-radius:20px;box-shadow:0 25px 80px rgba(0,0,0,.22);padding:23px;max-height:85vh;overflow:auto}
-.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
-.modal-head h3{margin:0;font-size:17px;color:var(--navy)}
-.modal-close{width:32px;height:32px;border:0;border-radius:9px;background:#f2f5f8;color:#63768b;font-size:18px}
-.modal-body{font-size:11px;color:#738398;line-height:1.7}.modal-body strong{color:#3f526a}
-.modal-body ul{padding-left:18px}.modal-body li{margin:5px 0}
-.progress{height:5px;background:#e8eef3;border-radius:9px;overflow:hidden;margin-top:9px;display:none}.progress.show{display:block}.progress span{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
-.small-muted{font-size:9px;color:#9aa6b4}
-.hidden{display:none!important}
-@media(max-width:920px){.results-section{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.hero-side{display:none}}
-@media(max-width:700px){.shell{padding:0 16px}.topbar{height:66px}.nav{display:none}.top-actions .btn{display:none}.data-pill{font-size:9px;padding:7px 9px}.brand{font-size:18px}.brand-mark{width:34px;height:34px}.hero{margin:26px 0 22px}.hero p{font-size:12px}.search-card{padding:19px 16px}.route-grid{grid-template-columns:1fr 36px 1fr;gap:5px}.input-wrap input{padding-left:35px;font-size:11px}.input-wrap .field-icon{left:11px}.options-grid{grid-template-columns:1fr 1fr}.search-bottom{align-items:flex-start;flex-direction:column}.search-actions{width:100%}.search-btn{flex:1}.data-foot{flex-direction:column;gap:4px}.route-mainline{grid-template-columns:57px 1fr 57px;gap:7px}.route-badge{grid-column:1/-1;justify-self:start}.time-big{font-size:21px}.station-mini{max-width:70px;font-size:9px}.track-middle{min-width:63px}.route-foot{align-items:flex-start;flex-direction:column}.card-actions{width:100%}.mini-btn{flex:1}.sidebar{grid-template-columns:1fr}.feature-strip{grid-template-columns:1fr}.footer-inner{flex-direction:column;align-items:flex-start}.results-title{align-items:flex-start;flex-direction:column}.sort-chip{display:none}}
-@media(max-width:420px){.route-grid{grid-template-columns:1fr 31px 1fr}.route-mainline{grid-template-columns:52px 1fr 52px}.track-middle{min-width:57px}.track-middle b{font-size:9px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101c2d">
+  <meta name="description" content="SpojIQ – chytré vyhledávání vlaků, autobusů a městské dopravy v České republice.">
+  <title>SpojIQ — chytrý vyhledávač spojení</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="shell topbar-inner">
-    <a class="brand" href="#top" aria-label="SpojIQ domů"><span class="brand-mark">↗</span><span>SpojIQ<small>CESTUJ CHYTŘEJI</small></span></a>
-    <nav class="nav"><a href="#search">Vyhledat spoj</a><a href="#results">Přestupy a jistota</a><a href="#sources">Zdroje dat</a></nav>
-    <div class="top-actions"><div class="data-pill" id="dataPill"><span class="dot"></span><span id="dataPillText">Připojuji zdroj dat</span></div><button class="btn btn-dark" id="reloadTop" onclick="loadData()">↻ Aktualizovat data</button></div>
-  </div>
-</header>
-<main id="top">
-<div class="shell">
-  <section class="hero">
-    <div>
-      <div class="eyebrow">JÍZDNÍ ŘÁDY S CHYTROU ANALÝZOU</div>
-      <h1>Nejen spojení.<br><span>Jistota cesty.</span></h1>
-      <p>Najdi vlak nebo autobus na celém Orlickoústecku – od České Třebové a Ústí nad Orlicí přes Lanškroun a Letohrad až po Žamberk, Králíky, Choceň a Vysoké Mýto. SpojIQ počítá rezervu na přestup a ukazuje, kde je cesta riziková.</p>
+  <header class="topbar">
+    <div class="topbar-inner wrap">
+      <a class="brand" href="./" aria-label="SpojIQ – úvodní stránka">
+        <span class="brand-icon">↗</span>
+        <span>SpojIQ <small>CESTUJ CHYTŘEJI</small></span>
+      </a>
+      <nav class="topnav" aria-label="Hlavní navigace">
+        <a href="#planner">Vyhledat</a>
+        <a href="#results">Výsledky</a>
+        <a href="#about">O projektu</a>
+      </nav>
+      <div class="top-status">
+        <span class="status-dot" id="apiDot"></span>
+        <span id="apiStatus">Připraveno</span>
+      </div>
     </div>
-    <div class="hero-side"><div class="hero-stat"><strong>OR</strong><span>celé Orlickoústecko</span></div><div class="hero-stat"><strong>BUS + vlak</strong><span>včetně místních linek</span></div><div class="hero-stat"><strong>+ okolí</strong><span>přestupní návaznosti</span></div></div>
-  </section>
+  </header>
 
-  <div class="source-banner info" id="sourceBanner"><span>◌</span><div><strong id="bannerTitle">Připravuji jízdní řády</strong><div id="bannerText">Zjišťuji poslední vydání GTFS a načítám spoje, které projíždějí Orlickoústeckem a okolními přestupními uzly.</div><div class="progress" id="progress"><span id="progressBar"></span></div></div></div>
-
-  <section class="search-card" id="search">
-    <div class="search-head"><div><h2>Kam potřebuješ dojet?</h2><p>Celé Orlickoústecko · autobusy všech kategorií včetně lokálních linek + vlaky</p></div><div class="mode-label" id="modeLabel">ONLINE DATA · PŘIPRAVUJI</div></div>
-    <form id="searchForm">
-      <div class="route-grid">
-        <div class="field"><label for="from">Odkud</label><div class="input-wrap"><span class="field-icon">◉</span><input id="from" list="stationList" autocomplete="off" placeholder="Např. Ústí nad Orlicí" required></div></div>
-        <div class="swap-wrap"><button type="button" class="swap-btn" id="swapBtn" title="Prohodit zastávky" aria-label="Prohodit zastávky">⇄</button></div>
-        <div class="field"><label for="to">Kam</label><div class="input-wrap"><span class="field-icon">◎</span><input id="to" list="stationList" autocomplete="off" placeholder="Např. Žamberk" required></div></div>
+  <main class="wrap main">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span> VEŘEJNÁ DOPRAVA V ČESKU</div>
+        <h1>Každá cesta.<br><em>Chytřejší přestup.</em></h1>
+        <p>Vyhledej spojení zadáním města nebo vesnice. SpojIQ najde okolní zastávky, porovná vlaky, autobusy i MHD a ukáže, co tě na cestě čeká.</p>
+        <div class="hero-points">
+          <span><b>01</b> Celá ČR</span>
+          <span><b>02</b> Vlaky + autobusy + MHD</span>
+          <span><b>03</b> Přestupy a živé časy</span>
+        </div>
       </div>
-      <datalist id="stationList"></datalist>
-      <div class="options-grid">
-        <div class="field"><label for="travelDate">Datum</label><select id="travelDateType" class="hidden"><option value="depart">Odjezd</option></select><div class="input-wrap"><span class="field-icon">▦</span><input id="travelDate" type="date" required></div></div>
-        <div class="field"><label for="travelTime">Čas odjezdu</label><div class="input-wrap"><span class="field-icon">◷</span><input id="travelTime" type="time" required></div></div>
-        <div class="field"><label for="transport">Druh dopravy</label><select id="transport"><option value="all">Vlak + autobus</option><option value="rail">Pouze vlak</option><option value="bus">Pouze autobus</option></select></div>
-        <div class="field"><label for="minTransfer">Min. čas na přestup</label><select id="minTransfer"><option value="3">3 minuty</option><option value="5" selected>5 minut</option><option value="7">7 minut</option><option value="10">10 minut</option><option value="15">15 minut</option></select></div>
-        <div class="field"><label for="sortMode">Seřadit podle</label><select id="sortMode"><option value="fastest">Nejrychlejší příjezd</option><option value="safe">Nejbezpečnější přestup</option><option value="fewest">Nejméně přestupů</option></select></div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+        <div class="route-node node-a">⌂</div><div class="route-node node-b">▰</div><div class="route-node node-c">↗</div>
+        <div class="route-path"></div>
+        <div class="hero-chip chip-one"><span class="chip-dot lime"></span> Vlaky a autobusy</div>
+        <div class="hero-chip chip-two"><span class="chip-dot cyan"></span> Chytré přestupy</div>
       </div>
-      <div class="search-bottom">
-        <div class="checks"><label class="check-label"><input type="checkbox" id="directOnly"> Jen přímé spoje</label><label class="check-label"><input type="checkbox" id="hideRisky"> Skrýt rizikové přestupy</label></div>
-        <div class="search-actions"><button type="button" class="demo-btn" id="demoBtn">Ukázkové spojení</button><button type="submit" class="btn btn-primary search-btn" id="searchBtn">⌕ &nbsp;Vyhledat spojení</button></div>
+    </section>
+
+    <section class="data-banner" id="scheduleBanner" aria-live="polite">
+      <div class="banner-icon">◷</div>
+      <div class="banner-text">
+        <strong id="scheduleTitle">Kontroluji stav jízdních řádů…</strong>
+        <span id="scheduleDescription">Zjišťuji poslední vydání dat uložené v repozitáři.</span>
       </div>
-    </form>
-    <div class="data-foot"><span>Zdroj: <strong id="dataSourceFoot">čekám na připojení</strong></span><span id="dataFreshness">Jízdní řády se aktualizují automaticky podle vydání zdroje.</span></div>
-  </section>
+      <a class="banner-link" href="https://github.com/tangero/jizdni-rady-czech-republic/releases" target="_blank" rel="noopener">Zdroj dat ↗</a>
+    </section>
 
-  <section class="results-section" id="results">
-    <div class="results-main">
-      <div class="results-title"><div><h2 id="resultsHeading">Tvoje možné cesty</h2><div class="sub" id="resultsSub">Po vyhledání se zobrazí časy, přestupy a jejich rizikovost.</div></div><div class="sort-chip" id="sortChip">ŘAZENÍ · NEJRYCHLEJŠÍ</div></div>
-      <div id="resultsList"><div class="empty-state"><div class="empty-icon">⌕</div><strong>Vyber trasu a vyhledej spojení</strong><p>SpojIQ porovná přímé spoje i návaznosti a u každého přestupu vypočítá časovou rezervu.<br>Online jízdní řády se načtou automaticky.</p></div></div>
-    </div>
-    <aside class="sidebar">
-      <div class="side-card score-explainer"><h3>Jak počítáme „stihneš přestup“?</h3><p>Nejde o slib dopravce. Je to srozumitelný odhad podle času, který zbývá mezi příjezdem a odjezdem návazného spoje.</p><div class="formula"><b>Delší rezerva = nižší riziko.</b><br>3–5 min · napjaté<br>6–9 min · přiměřené<br>10+ min · komfortnější</div></div>
-      <div class="side-card"><h3>Co aplikace hlídá</h3>
-        <div class="source-row"><div class="source-icon">↔</div><div><strong>Čas na přestup</strong><span>Kolik minut zbývá mezi příjezdem a odjezdem.</span></div></div>
-        <div class="source-row"><div class="source-icon">◷</div><div><strong>Časová rezerva</strong><span>Odhad, zda je přestup napjatý, rozumný nebo pohodlný.</span></div></div>
-        <div class="source-row"><div class="source-icon">!</div><div><strong>Živá zpoždění</strong><span>Celostátní realtime feed není v tomto prototypu připojený; zpoždění se nebudou předstírat.</span></div></div>
+    <section class="planner-card" id="planner">
+      <div class="section-heading">
+        <div>
+          <div class="section-kicker">PLÁNOVAČ CEST</div>
+          <h2>Kam potřebuješ dojet?</h2>
+          <p>Stačí obec, město, část obce nebo konkrétní místo. Zastávku vybírat nemusíš.</p>
+        </div>
+        <div class="coverage-badge"><span>●</span> CELÁ ČESKÁ REPUBLIKA</div>
       </div>
-      <div class="side-card" id="sources"><h3>Zdroje a aktuálnost</h3><p>Načítá se úplný dataset merged (regionální doprava + lokální autobusové linky) a v paměti se ponechají spoje obsluhující Orlickoústecko a blízké návaznosti. Vyhledávání proto neukazuje náhodně jen část okresu.</p>
-        <div class="source-row"><div class="source-icon">▤</div><div><strong>CIS JŘ → GTFS ČR</strong><span id="releaseInfo">Čekám na informace o vydání a rozsahu regionu.</span><span><a href="https://github.com/tangero/jizdni-rady-czech-republic/releases/latest" target="_blank" rel="noopener">Nejnovější vydání dat na GitHubu</a></span></div></div>
-        <div class="source-row"><div class="source-icon">◉</div><div><strong>PID – živý provoz</strong><span><a href="https://pid.cz/o-systemu/opendata/" target="_blank" rel="noopener">Otevřená data PID</a> mají realtime polohy a zpoždění pro PID; vyžadují samostatné napojení.</span></div></div>
-        <div class="source-row"><div class="source-icon">↗</div><div><strong>IDOS jako záloha</strong><span><a href="https://idos.cz/" target="_blank" rel="noopener">Otevřít oficiální IDOS</a></span></div></div>
+
+      <form id="plannerForm" autocomplete="off">
+        <div class="place-grid">
+          <div class="place-field" id="fromField">
+            <label for="fromInput">ODKUD</label>
+            <div class="place-input-wrap">
+              <span class="place-symbol start-symbol">A</span>
+              <input id="fromInput" type="text" placeholder="Např. Lanškroun, Praha, Horky nad Jizerou" autocapitalize="words" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fromSuggestions">
+              <button class="clear-place" type="button" data-clear="from" aria-label="Vymazat výchozí místo">×</button>
+            </div>
+            <div class="selected-place" id="fromSelected"></div>
+            <div class="suggestions" id="fromSuggestions" role="listbox" aria-label="Návrhy výchozího místa" hidden></div>
+          </div>
+          <button type="button" id="swapButton" class="swap-button" aria-label="Prohodit začátek a cíl" title="Prohodit místa">⇄</button>
+          <div class="place-field" id="toField">
+            <label for="toInput">KAM</label>
+            <div class="place-input-wrap">
+              <span class="place-symbol end-symbol">B</span>
+              <input id="toInput" type="text" placeholder="Např. Praha, Brno, Česká Třebová" autocapitalize="words" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="toSuggestions">
+              <button class="clear-place" type="button" data-clear="to" aria-label="Vymazat cílové místo">×</button>
+            </div>
+            <div class="selected-place" id="toSelected"></div>
+            <div class="suggestions" id="toSuggestions" role="listbox" aria-label="Návrhy cílového místa" hidden></div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="control-field">
+            <label for="dateTime">DATUM A ČAS</label>
+            <input id="dateTime" type="datetime-local" required>
+          </div>
+          <div class="control-field">
+            <label for="timeMode">ČAS ZNAMENÁ</label>
+            <select id="timeMode">
+              <option value="depart">Odjezd nejdříve</option>
+              <option value="arrive">Příjezd nejpozději</option>
+            </select>
+          </div>
+          <div class="control-field">
+            <label for="maxTransfers">MAX. PŘESTUPŮ</label>
+            <select id="maxTransfers">
+              <option value="0">Bez přestupu</option>
+              <option value="1">1 přestup</option>
+              <option value="2">2 přestupy</option>
+              <option value="3" selected>3 přestupy</option>
+              <option value="4">4 přestupy</option>
+            </select>
+          </div>
+          <div class="control-field">
+            <label for="minTransfer">REZERVA NA PŘESTUP</label>
+            <select id="minTransfer">
+              <option value="2">2 minuty – rychlý</option>
+              <option value="4">4 minuty</option>
+              <option value="6" selected>6 minut – rozumná</option>
+              <option value="8">8 minut – bezpečnější</option>
+              <option value="12">12 minut – pohodlná</option>
+            </select>
+          </div>
+          <div class="control-field">
+            <label for="searchWindow">ČASOVÉ OKNO</label>
+            <select id="searchWindow">
+              <option value="1800">± 30 minut</option>
+              <option value="3600" selected>1 hodina</option>
+              <option value="7200">2 hodiny</option>
+              <option value="14400">4 hodiny</option>
+            </select>
+          </div>
+          <div class="control-field">
+            <label for="walkRadius">DOCHÁZKA K ZASTÁVCE</label>
+            <select id="walkRadius">
+              <option value="500">500 m</option>
+              <option value="1000">1 km</option>
+              <option value="1500" selected>1,5 km</option>
+              <option value="2500">2,5 km</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="planner-options">
+          <label class="check-option"><input id="avoidRisk" type="checkbox"><span class="check-mark"></span> Upřednostnit bezpečné přestupy</label>
+          <label class="check-option"><input id="noWalk" type="checkbox"><span class="check-mark"></span> Omezit pěší úseky na začátku a konci</label>
+          <div class="sort-wrap">
+            <label for="sortBy">ŘADIT</label>
+            <select id="sortBy">
+              <option value="arrival">Nejrychlejší příjezd</option>
+              <option value="departure">Nejpozdější odjezd</option>
+              <option value="transfers">Nejméně přestupů</option>
+              <option value="reliable">Nejbezpečnější cesta</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <div class="form-hint"><span class="live-pulse"></span> Plánování používá jízdní řád i dostupné informace o zpoždění.</div>
+          <button type="submit" id="searchButton" class="primary-button"><span class="button-icon">⌕</span><span>Vyhledat spojení</span></button>
+        </div>
+      </form>
+    </section>
+
+    <section class="results-section" id="results" aria-live="polite">
+      <div class="results-header">
+        <div>
+          <div class="section-kicker">VÝSLEDKY CESTY</div>
+          <h2 id="resultsTitle">Připraveno k vyhledávání</h2>
+          <p id="resultsSubtitle">Zadej město nebo vesnici a vyber návrh z našeptávače.</p>
+        </div>
+        <div class="result-meta" id="resultMeta"></div>
       </div>
-    </aside>
-  </section>
+      <div id="resultsNotice" class="notice" hidden></div>
+      <div id="resultsList" class="results-list">
+        <div class="empty-state">
+          <div class="empty-illustration">↗</div>
+          <h3>Najdeme cestu od dveří ke dveřím</h3>
+          <p>Nemusíš znát název zastávky. Vyber obec a plánovač sám najde dostupné zastávky v jejím okolí.</p>
+        </div>
+      </div>
+    </section>
 
-  <section class="feature-strip">
-    <div class="feature"><div class="feature-ico">↔</div><div><strong>Chytřejší přestupy</strong><span>U každého přestupu vidíš přesný čas na přestup a jeho orientační riziko.</span></div></div>
-    <div class="feature"><div class="feature-ico">▣</div><div><strong>Plán do kalendáře</strong><span>Vybranou cestu si můžeš uložit jako událost ve formátu ICS.</span></div></div>
-    <div class="feature"><div class="feature-ico">◈</div><div><strong>Transparentní data</strong><span>Rozlišujeme skutečný jízdní řád, realtime data a vlastní výpočty.</span></div></div>
-  </section>
-</div>
-</main>
-<footer><div class="shell footer-inner"><span>© 2026 SpojIQ · Nezávislý prototyp vyhledávače spojení</span><span>Data: <a href="https://github.com/tangero/jizdni-rady-czech-republic" target="_blank" rel="noopener">Jízdní řády ČR · zpracovatel Patrick Zandl · CC BY 4.0</a> · <a href="https://www.chaps.cz/cs/products/IDOS-internet" target="_blank" rel="noopener">Dokumentace IDOS / CHAPS</a></span></div></footer>
+    <section class="history-panel" id="historyPanel">
+      <div class="history-heading">
+        <div><div class="section-kicker">MOJE POZOROVÁNÍ</div><h2>Historie zpoždění</h2><p>Volitelně si můžeš ukládat pozorovaná zpoždění do tohoto prohlížeče.</p></div>
+        <button id="exportHistory" class="secondary-button" type="button">Export CSV ↓</button>
+      </div>
+      <div class="history-stats" id="historyStats"><div><strong>0</strong><span>uložených pozorování</span></div><div><strong>—</strong><span>průměrné zpoždění</span></div><div><strong>—</strong><span>nejčastější dopravce</span></div></div>
+      <p class="history-note">Tato historie se vytváří pouze z ručně uložených pozorování v tomto prohlížeči. Není to oficiální archiv dopravce ani historická databáze všech jízd.</p>
+    </section>
 
-<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-head"><h3 id="modalTitle">Detail spojení</h3><button class="modal-close" id="modalClose" aria-label="Zavřít">×</button></div><div class="modal-body" id="modalBody"></div></div></div>
+    <section class="about-grid" id="about">
+      <article class="info-card">
+        <div class="info-icon">◉</div><h3>Odhad přestupu, ne hádání</h3>
+        <p>Plánovač předává minimální čas na přestup skutečnému dopravnímu algoritmu. SpojIQ navíc rozlišuje přestup od pokračování stejným vozidlem.</p>
+      </article>
+      <article class="info-card">
+        <div class="info-icon">⌁</div><h3>Živá data, když jsou k dispozici</h3>
+        <p>Zpoždění a zrušení se zobrazují pouze tehdy, když je poskytne datový zdroj. Bez živých dat zůstává uveden plánovaný čas.</p>
+      </article>
+      <article class="info-card">
+        <div class="info-icon">▤</div><h3>Jízdní řády pod kontrolou</h3>
+        <p>GitHub Actions každý večer kontroluje nové vydání českých jízdních řádů, ukládá archiv do GitHub Releases a hlídá konec platnosti kalendářů.</p>
+      </article>
+    </section>
 
-<script>
-'use strict';
-const $ = id => document.getElementById(id);
-const REPO = 'https://api.github.com/repos/tangero/jizdni-rady-czech-republic/releases/latest';
-const RAW = 'https://raw.githubusercontent.com/tangero/jizdni-rady-czech-republic/main/data/merged/';
-const CDN = 'https://cdn.jsdelivr.net/gh/tangero/jizdni-rady-czech-republic@main/data/merged/';
-const ORLICKO_BOX = {minLat:49.60,maxLat:50.35,minLon:15.75,maxLon:17.10};
-const ORLICKO_TERMS = ['usti nad orlici','ceska trebova','lanskroun','letohrad','zamberk','kraliky','jablonne nad orlici','chocen','vysoke myto','brandys nad orlici','dolni dobrouc','cervena voda','vyprachtice','bystrec','jamne nad orlici','zamel','retova','hnatnice'];
-const state = {data:null, loading:false, results:[], demo:false, releaseTag:null, releaseDate:null, sourceKind:null};
+    <footer class="footer">
+      <div class="footer-brand">SpojIQ <span>· Cestuj chytřeji</span></div>
+      <div class="footer-links">
+        <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Zdroje Transitous</a>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+        <a href="https://github.com/tangero/jizdni-rady-czech-republic" target="_blank" rel="noopener">České GTFS</a>
+        <a href="https://github.com/motis-project/motis" target="_blank" rel="noopener">MOTIS</a>
+      </div>
+      <p>SpojIQ je nezávislý nekomerční projekt. Není oficiální aplikací dopravce ani IDOSu. Dostupnost spojů a živých dat závisí na zdrojích třetích stran.</p>
+    </footer>
+  </main>
 
-function pad(n){return String(n).padStart(2,'0')}
-function localDate(d=new Date()){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
-function initDate(){
-  const now = new Date();
-  const then = new Date(now.getTime()+15*60000);
-  then.setMinutes(Math.ceil(then.getMinutes()/5)*5,0,0);
-  $('travelDate').value = localDate(now);
-  $('travelTime').value = `${pad(then.getHours())}:${pad(then.getMinutes())}`;
-}
-function setBanner(type,title,text,progress=null){
-  const b=$('sourceBanner'); b.className=`source-banner show ${type}`;
-  $('bannerTitle').textContent=title; $('bannerText').textContent=text;
-  if(progress!==null){$('progress').classList.add('show');$('progressBar').style.width=`${progress}%`;}else{$('progress').classList.remove('show')}
-}
-function hideBanner(){ $('sourceBanner').classList.remove('show'); }
-function setPill(text,ok=true){$('dataPillText').textContent=text;$('dataPill').style.background=ok?'#effbf8':'#fff7e9';$('dataPill').style.borderColor=ok?'#d1f1e9':'#f2e3c5';$('dataPill').style.color=ok?'#157e72':'#956b24';$('dataPill').querySelector('.dot').style.background=ok?'#18b78e':'#dfaa48';}
-function parseCsvLine(line){
-  const out=[]; let cur=''; let quoted=false;
-  for(let i=0;i<line.length;i++){
-    const ch=line[i];
-    if(ch==='"'){
-      if(quoted && line[i+1]==='"'){cur+='"';i++;}
-      else quoted=!quoted;
-    }else if(ch===','&&!quoted){out.push(cur);cur='';}
-    else cur+=ch;
-  }
-  out.push(cur); return out;
-}
-function parseCsv(text){
-  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean);
-  if(!lines.length)return [];
-  const headers=parseCsvLine(lines.shift());
-  return lines.map(line=>{const vals=parseCsvLine(line),o={};headers.forEach((h,i)=>o[h]=vals[i]??'');return o;});
-}
-function timeToMinutes(s){if(!s)return 0;const a=s.split(':').map(Number);return (a[0]||0)*60+(a[1]||0)}
-function formatTime(m){const day=Math.floor(m/1440),t=((m%1440)+1440)%1440;return `${pad(Math.floor(t/60))}:${pad(t%60)}${day>0?` <small>+${day} den</small>`:''}`}
-function minutesLabel(m){if(m<60)return `${m} min`;const h=Math.floor(m/60),r=m%60;return r?`${h} h ${r} min`:`${h} h`}
-function normalize(s){return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
-function dateKey(s){return s.replaceAll('-','')}
-async function fetchTextFrom(url){
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),45000);
-  try{
-    const r=await fetch(url,{mode:'cors',cache:'no-cache',signal:controller.signal});
-    if(!r.ok)throw new Error(`HTTP ${r.status} při načítání ${url.split('/').pop()}`);
-    const text=await r.text();
-    if(!text || text.trimStart().startsWith('<!DOCTYPE html'))throw new Error('Zdroj vrátil stránku místo GTFS souboru.');
-    return text;
-  }finally{clearTimeout(timer)}
-}
-async function fetchMetadata(base,progressOffset=0){
-  const files=['stops.txt','routes.txt','trips.txt','calendar.txt','calendar_dates.txt','agency.txt'];
-  const texts={};let done=0;
-  await Promise.all(files.map(async(f)=>{
-    let err;
-    for(const root of [base, base===RAW?CDN:RAW]){
-      try{texts[f]=await fetchTextFrom(root+f);err=null;break;}catch(e){err=e;}
-    }
-    if(err){if(f==='calendar_dates.txt'||f==='agency.txt'){texts[f]='';}else throw err;}
-    done++;setBanner('info','Načítám seznam zastávek a spojů',`Načteno ${done} z ${files.length} tabulek GTFS.`,progressOffset+Math.round(done/files.length*12));
-  }));
-  return texts;
-}
-function findZipEnd(view){
-  const min=Math.max(0,view.byteLength-65557);
-  for(let i=view.byteLength-22;i>=min;i--){if(view.getUint32(i,true)===0x06054b50)return i;}
-  throw new Error('V ZIP archivu se nenašel konec centrálního adresáře.');
-}
-async function unzipSelected(arrayBuffer){
-  const view=new DataView(arrayBuffer),bytes=new Uint8Array(arrayBuffer),end=findZipEnd(view);
-  const count=view.getUint16(end+10,true),directoryOffset=view.getUint32(end+16,true);
-  let pos=directoryOffset;const wanted=new Set(['data/merged/stops.txt','data/merged/routes.txt','data/merged/trips.txt','data/merged/calendar.txt','data/merged/calendar_dates.txt','data/merged/agency.txt','data/merged/stop_times.txt.gz']);
-  const entries=new Map(),decoder=new TextDecoder('utf-8');
-  for(let n=0;n<count;n++){
-    if(view.getUint32(pos,true)!==0x02014b50)throw new Error('Neplatný ZIP centrální adresář.');
-    const method=view.getUint16(pos+10,true),compressedSize=view.getUint32(pos+20,true),nameLen=view.getUint16(pos+28,true),extraLen=view.getUint16(pos+30,true),commentLen=view.getUint16(pos+32,true),localOffset=view.getUint32(pos+42,true);
-    const name=decoder.decode(bytes.subarray(pos+46,pos+46+nameLen));
-    if(wanted.has(name))entries.set(name,{method,compressedSize,localOffset});
-    pos+=46+nameLen+extraLen+commentLen;
-  }
-  async function getEntry(name){
-    const e=entries.get(name);if(!e)return null;
-    const off=e.localOffset;if(view.getUint32(off,true)!==0x04034b50)throw new Error(`Neplatná ZIP položka ${name}.`);
-    const nameLen=view.getUint16(off+26,true),extraLen=view.getUint16(off+28,true),start=off+30+nameLen+extraLen;
-    const compressed=bytes.subarray(start,start+e.compressedSize);
-    if(e.method===0)return compressed;
-    if(e.method!==8)throw new Error(`ZIP používá nepodporovanou kompresi (${e.method}).`);
-    if(!('DecompressionStream' in window))throw new Error('Pro rozbalení ZIP dat je potřeba aktuální Chrome, Edge, Firefox nebo Safari.');
-    const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-  }
-  const files={};let stopTimesGz=null;
-  for(const name of wanted){
-    const content=await getEntry(name);
-    if(!content)continue;
-    if(name.endsWith('stop_times.txt.gz'))stopTimesGz=content;
-    else files[name.split('/').pop()]=new TextDecoder('utf-8').decode(content);
-  }
-  if(!files['stops.txt']||!files['trips.txt']||!files['routes.txt']||!stopTimesGz)throw new Error('V ZIP archivu chybí povinné soubory data/merged.');
-  return {texts:files,stopTimesGz};
-}
-async function fetchLatestRelease(){
-  setBanner('info','Ověřuji nejnovější vydání','Zjišťuji poslední publikovaný jízdní řád a jeho soubory.',4);
-  const apiController=new AbortController();const apiTimer=setTimeout(()=>apiController.abort(),15000);
-  let r;try{r=await fetch(REPO,{mode:'cors',headers:{'Accept':'application/vnd.github+json'},cache:'no-store',signal:apiController.signal});}finally{clearTimeout(apiTimer)}
-  if(!r.ok)throw new Error(`GitHub API vrátilo HTTP ${r.status}.`);
-  const release=await r.json();
-  const asset=(release.assets||[]).find(a=>/^gtfs-cz-.*\.zip$/i.test(a.name));
-  if(!asset)throw new Error('V posledním vydání nebyl nalezen GTFS ZIP.');
-  const candidates=[
-    'https://api.allorigins.win/raw?url='+encodeURIComponent(asset.browser_download_url),
-    'https://corsproxy.io/?url='+encodeURIComponent(asset.browser_download_url)
-  ];
-  let lastError;
-  for(let i=0;i<candidates.length;i++){
-    try{
-      setBanner('info','Stahuji aktuální vydání GTFS',`Vydání ${release.tag_name}. Stahuji kompletní ZIP (${(asset.size/1048576).toFixed(0)} MB) přes záložní datovou bránu ${i+1}/2.`,8);
-      const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);
-      try{
-        const response=await fetch(candidates[i],{mode:'cors',cache:'no-store',signal:controller.signal});
-        if(!response.ok)throw new Error(`Proxy HTTP ${response.status}`);
-        const buffer=await response.arrayBuffer();
-        if(buffer.byteLength<1000000)throw new Error('Stažený ZIP je podezřele malý.');
-        const extracted=await unzipSelected(buffer);
-        return {...extracted,tag:release.tag_name,date:(release.published_at||'').slice(0,10),source:'release'};
-      }finally{clearTimeout(timer)}
-    }catch(e){lastError=e;}
-  }
-  throw lastError||new Error('Aktuální GTFS ZIP se nepodařilo stáhnout.');
-}
-async function fetchMainFallback(){
-  setBanner('warn','Přepínám na záložní zdroj','Aktuální release je pro přímé načítání z prohlížeče blokovaný. Zkouším veřejné soubory ve větvi main.',7);
-  const texts=await fetchMetadata(RAW,8);
-  const roots=[RAW,CDN];let stopTimesGz=null,last;
-  for(const root of roots){
-    try{
-      const r=await fetch(root+'stop_times.txt.gz',{mode:'cors',cache:'no-cache'});
-      if(!r.ok)throw new Error(`stop_times.txt.gz: HTTP ${r.status}`);
-      stopTimesGz=new Uint8Array(await r.arrayBuffer());break;
-    }catch(e){last=e;}
-  }
-  if(!stopTimesGz)throw last||new Error('Nepodařilo se stáhnout stop_times.txt.gz.');
-  let date='';
-  try{
-    const readme=await fetchTextFrom('https://raw.githubusercontent.com/tangero/jizdni-rady-czech-republic/main/README.md');
-    const m=readme.match(/Stav dat:\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/i);
-    if(m)date=`${m[3]}-${pad(Number(m[2]))}-${pad(Number(m[1]))}`;
-  }catch(e){}
-  return {texts,stopTimesGz,tag:'main',date,source:'main'};
-}
-function isLocalStop(stop){
-  const lat=stop.lat,lon=stop.lon;
-  if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>0&&lon>0&&lat>=ORLICKO_BOX.minLat&&lat<=ORLICKO_BOX.maxLat&&lon>=ORLICKO_BOX.minLon&&lon<=ORLICKO_BOX.maxLon)return true;
-  const name=normalize(stop.name);
-  return ORLICKO_TERMS.some(term=>name.includes(term));
-}
-async function buildRegionalData(texts,stopTimesGz,releaseDate){
-  const stopsRows=parseCsv(texts['stops.txt']),routesRows=parseCsv(texts['routes.txt']),tripsRows=parseCsv(texts['trips.txt']);
-  const calendarRows=parseCsv(texts['calendar.txt']||''),exceptionRows=parseCsv(texts['calendar_dates.txt']||''),agencyRows=parseCsv(texts['agency.txt']||'');
-  const allStops=new Map(),localStopIds=new Set();
-  for(const s of stopsRows){
-    const item={id:s.stop_id,name:s.stop_name||s.stop_id,lat:Number(s.stop_lat),lon:Number(s.stop_lon)};
-    allStops.set(item.id,item);if(isLocalStop(item))localStopIds.add(item.id);
-  }
-  if(localStopIds.size<20)throw new Error(`V oblasti Orlickoústecka jsem našel jen ${localStopIds.size} zastávek; kontrola dat nedopadla dobře.`);
-  const routes=new Map(routesRows.map(r=>[r.route_id,{id:r.route_id,short:r.route_short_name||'',long:r.route_long_name||'',type:Number(r.route_type),agency:r.agency_id||''}]));
-  const trips=new Map();
-  for(const t of tripsRows){
-    const route=routes.get(t.route_id);if(!route||(route.type!==2&&route.type!==3))continue;
-    trips.set(t.trip_id,{id:t.trip_id,routeId:t.route_id,serviceId:t.service_id,route,stops:[],stopIndex:new Map()});
-  }
-  const calendar=new Map();
-  for(const c of calendarRows){calendar.set(c.service_id,{days:[c.monday,c.tuesday,c.wednesday,c.thursday,c.friday,c.saturday,c.sunday].map(x=>x==='1'),start:c.start_date,end:c.end_date});}
-  const exceptions=new Map();for(const x of exceptionRows)exceptions.set(`${x.service_id}|${x.date}`,Number(x.exception_type));
-  const agencies=new Map(agencyRows.map(a=>[a.agency_id,a.agency_name]));
-  if(!('DecompressionStream' in window))throw new Error('Pro rozbalení jízdního řádu je potřeba aktuální Chrome, Edge, Firefox nebo Safari.');
-  setBanner('info','Filtruji spoje Orlickoústecka','Zpracovávám celostátní GTFS proudově a ponechávám celé trasy všech spojů, které zastavují v oblasti. Tím zůstávají i návaznosti mimo okres.',43);
-  const source=new Blob([stopTimesGz]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const reader=source.getReader(),decoder=new TextDecoder('utf-8');
-  let pending='',headers=null,col=null,currentId='',currentRows=[],processed=0,kept=0,lastProgress=0;
-  function finishTrip(){
-    if(!currentId||!currentRows.length)return;
-    const trip=trips.get(currentId);
-    if(trip&&currentRows.some(x=>localStopIds.has(x.sid))){trip.stops=currentRows;kept++;}
-    currentRows=[];
-  }
-  function processLine(line){
-    if(!line)return;
-    if(!headers){headers=parseCsvLine(line.replace(/^\uFEFF/,''));col={trip:headers.indexOf('trip_id'),arr:headers.indexOf('arrival_time'),dep:headers.indexOf('departure_time'),stop:headers.indexOf('stop_id'),seq:headers.indexOf('stop_sequence')};if(Object.values(col).some(x=>x<0))throw new Error('Formát stop_times.txt není kompatibilní.');return;}
-    const row=parseCsvLine(line),tripId=row[col.trip];
-    if(tripId!==currentId){finishTrip();currentId=tripId;}
-    const trip=trips.get(tripId);if(!trip)return;
-    currentRows.push({sid:row[col.stop],arr:timeToMinutes(row[col.arr]),dep:timeToMinutes(row[col.dep]),seq:Number(row[col.seq])||0});
-    processed++;
-  }
-  while(true){
-    const {value,done}=await reader.read();
-    pending+=decoder.decode(value||new Uint8Array(),{stream:!done});
-    const lines=pending.split(/\r?\n/);pending=lines.pop()||'';
-    for(const line of lines)processLine(line);
-    if(processed-lastProgress>=150000){lastProgress=processed;const pct=Math.min(91,52+Math.round(processed/5300000*38));setBanner('info','Vyřazuji spoje mimo oblast',`${processed.toLocaleString('cs-CZ')} záznamů zastavení zpracováno · ${kept.toLocaleString('cs-CZ')} regionálních spojů vybráno.`,pct);}
-    if(done)break;
-  }
-  if(pending)processLine(pending);finishTrip();
-  const selectedTrips=new Map(),byStop=new Map(),usedStopIds=new Set();
-  for(const trip of trips.values()){
-    if(!trip.stops.length)continue;
-    trip.stops.sort((a,b)=>a.seq-b.seq);
-    trip.stops.forEach((st,i)=>{trip.stopIndex.set(st.sid,i);usedStopIds.add(st.sid);if(!byStop.has(st.sid))byStop.set(st.sid,[]);byStop.get(st.sid).push({tripId:trip.id,index:i,dep:st.dep,arr:st.arr});});
-    selectedTrips.set(trip.id,trip);
-  }
-  for(const arr of byStop.values())arr.sort((a,b)=>a.dep-b.dep);
-  const usedStops=new Map(),nameIndex=new Map();
-  for(const id of usedStopIds){const stop=allStops.get(id);if(!stop)continue;usedStops.set(id,stop);const key=normalize(stop.name);if(!nameIndex.has(key))nameIndex.set(key,[]);nameIndex.get(key).push(stop);}
-  if(!selectedTrips.size)throw new Error('V tomto vydání se nepodařilo najít žádné spoje pro Orlickoústecko.');
-  state.data={stops:usedStops,nameIndex,routes,trips:selectedTrips,calendar,exceptions,agencies,byStop,processed,localStops:localStopIds.size};
-  return {stops:usedStops.size,trips:selectedTrips.size,processed,localStops:localStopIds.size};
-}
-async function loadData(){
-  if(state.loading)return;
-  state.loading=true;$('reloadTop').disabled=true;$('searchBtn').disabled=true;
-  setPill('Načítám jízdní řády',false);$('modeLabel').textContent='ONLINE · NAČÍTÁM';
-  setBanner('info','Připravuji Orlickoústecko','Zjišťuji poslední vydání GTFS a připravuji regionální vyhledávání.',3);
-  try{
-    let feed,releaseError=null;
-    try{feed=await fetchLatestRelease();}
-    catch(e){releaseError=e;console.warn('Latest release unavailable in browser; using public raw main files.',e);feed=await fetchMainFallback();}
-    state.releaseTag=feed.tag;state.releaseDate=feed.date||'neověřeno';state.sourceKind=feed.source;
-    const stats=await buildRegionalData(feed.texts,feed.stopTimesGz,state.releaseDate);
-    $('dataSourceFoot').textContent=feed.source==='release'?'CIS JŘ / GTFS merged · nejnovější release':'CIS JŘ / GTFS merged · záložní raw zdroj';
-    $('dataFreshness').textContent=`Vydání ${state.releaseDate} · ${stats.trips.toLocaleString('cs-CZ')} spojů v regionu a návaznostech · ${stats.stops.toLocaleString('cs-CZ')} použitých zastávek`;
-    $('releaseInfo').textContent=`${feed.source==='release'?'Nejnovější GitHub release':'Záložní větev main'} · vydání ${state.releaseDate}; oblastní filtr ${stats.localStops.toLocaleString('cs-CZ')} zastávek.`;
-    $('modeLabel').textContent=feed.source==='release'?'ONLINE · AKTUÁLNÍ GTFS':'ONLINE · ZÁLOŽNÍ GTFS';
-    setPill(feed.source==='release'?`JŘ ${state.releaseDate}`:`Záloha ${state.releaseDate}`,feed.source==='release');
-    const note=feed.source==='release'?'Načtené nejnovější veřejné vydání.':'Načtená záložní kopie z větve main; nemusí být tak nová jako poslední release.';
-    setBanner(feed.source==='release'?'ok':'warn',feed.source==='release'?'Orlickoústecko připraveno':'Orlickoústecko připraveno ze záložního zdroje',`${note} Vybráno ${stats.trips.toLocaleString('cs-CZ')} autobusových a vlakových spojů, které obsluhují oblast a přilehlé přestupní uzly. Zobrazené časy jsou plánovaný jízdní řád, nikoli živá zpoždění.`,100);
-    $('progress').classList.remove('show');refreshSuggestions('ústí');
-  }catch(err){
-    console.error(err);state.data=null;$('modeLabel').textContent='DATA NEDOSTUPNÁ';setPill('Online data nedostupná',false);
-    $('dataSourceFoot').textContent='online feed se nepodařilo načíst';
-    setBanner('error','Online jízdní řády se nepodařilo načíst',`${err.message} Zkontroluj připojení. Když je GitHub nebo CORS proxy nedostupná, zkus tlačítko Aktualizovat data později. Ukázkový režim zůstává oddělený a není vydáván za skutečný jízdní řád.`,null);
-  }finally{state.loading=false;$('reloadTop').disabled=false;$('searchBtn').disabled=false;}
-}
-function refreshSuggestions(query=''){
-  if(!state.data)return;
-  const list=$('stationList');list.innerHTML='';
-  const q=normalize(query);let found=[];
-  if(q.length<2)return;
-  for(const s of state.data.stops.values()){
-    const n=normalize(s.name);if(n.startsWith(q)||n.includes(q)){found.push({name:s.name,local:isLocalStop(s)});}
-  }
-  found.sort((a,b)=>(Number(b.local)-Number(a.local))||a.name.localeCompare(b.name,'cs'));found=found.slice(0,80).map(x=>x.name);
-  [...new Set(found)].forEach(name=>{const op=document.createElement('option');op.value=name;list.appendChild(op);});
-}
-$('from').addEventListener('input',e=>refreshSuggestions(e.target.value));
-$('to').addEventListener('input',e=>refreshSuggestions(e.target.value));
-$('swapBtn').addEventListener('click',()=>{const a=$('from').value;$('from').value=$('to').value;$('to').value=a;});
-function serviceActive(serviceId,dateStr,cache){
-  if(cache.has(serviceId))return cache.get(serviceId);
-  const d=dateKey(dateStr), exc=state.data.exceptions.get(`${serviceId}|${d}`);
-  if(exc===1){cache.set(serviceId,true);return true;}if(exc===2){cache.set(serviceId,false);return false;}
-  const cal=state.data.calendar.get(serviceId);if(!cal){cache.set(serviceId,false);return false;}
-  if(d<cal.start||d>cal.end){cache.set(serviceId,false);return false;}
-  const dt=new Date(`${dateStr}T12:00:00`),idx=(dt.getDay()+6)%7,yes=!!cal.days[idx];cache.set(serviceId,yes);return yes;
-}
-function allowedRoute(route,mode){if(!route)return false;if(mode==='rail')return route.type===2;if(mode==='bus')return route.type===3;return route.type===2||route.type===3;}
-function stationMatches(name){
-  const q=normalize(name);if(!q||!state.data)return [];
-  const exact=state.data.nameIndex.get(q);if(exact)return exact;
-  const out=[];for(const s of state.data.stops.values()){if(normalize(s.name)===q)out.push(s);}
-  return out;
-}
-function transferChance(wait){
-  // Heuristický odhad podle časové rezervy. Není kalibrován na historických zpožděních.
-  const p=100*(1-Math.exp(-Math.max(0,wait-1)/6));return Math.max(5,Math.min(97,Math.round(p)));
-}
-function buildLeg(trip,fromIndex,toIndex){
-  const a=trip.stops[fromIndex],b=trip.stops[toIndex],sa=state.data.stops.get(a.sid),sb=state.data.stops.get(b.sid);
-  return {tripId:trip.id,route:trip.route,from:sa?.name||a.sid,to:sb?.name||b.sid,fromId:a.sid,toId:b.sid,dep:a.dep,arr:b.arr,fromIndex,toIndex};
-}
-function searchRoutes(params){
-  const {from,to,date,time,mode,minTransfer,directOnly,hideRisky}=params;
-  const starts=stationMatches(from),destinations=stationMatches(to);
-  if(!starts.length)throw new Error(`Zastávku „${from}“ jsem v načtených datech nenašel. Vyber název z našeptávače nebo zkus jinou variantu.`);
-  if(!destinations.length)throw new Error(`Zastávku „${to}“ jsem v načtených datech nenašel. Vyber název z našeptávače nebo zkus jinou variantu.`);
-  const destIds=new Set(destinations.map(s=>s.id));
-  const requested=timeToMinutes(time),maxDep=requested+12*60,activeCache=new Map(),out=[],seen=new Set();
-  const active=id=>serviceActive(state.data.trips.get(id)?.serviceId,date,activeCache);
-  let checked=0;
-  for(const origin of starts){
-    const occs=state.data.byStop.get(origin.id)||[];
-    for(const occ of occs){
-      if(occ.dep<requested||occ.dep>maxDep)continue;
-      const tripA=state.data.trips.get(occ.tripId);if(!tripA||!active(tripA.id)||!allowedRoute(tripA.route,mode))continue;
-      const first=tripA.stops[occ.index];
-      // Přímá cesta
-      for(let j=occ.index+1;j<tripA.stops.length;j++){
-        const stop=tripA.stops[j];if(stop.arr<first.dep)continue;
-        if(destIds.has(stop.sid)){
-          const leg=buildLeg(tripA,occ.index,j),key=`${tripA.id}|${j}`;
-          if(!seen.has(key)){seen.add(key);out.push({legs:[leg],depart:leg.dep,arrive:leg.arr,transfers:0,transfer:null});}
-        }
-      }
-      if(directOnly)continue;
-      // Jedna přestupní vazba na stejné ID zastávky.
-      const endA=Math.min(tripA.stops.length,occ.index+36);
-      for(let j=occ.index+1;j<endA;j++){
-        const mid=tripA.stops[j];
-        const waitList=state.data.byStop.get(mid.sid);if(!waitList)continue;
-        const arrA=mid.arr;
-        for(const bOcc of waitList){
-          const wait=bOcc.dep-arrA;
-          if(wait<minTransfer)continue;
-          if(wait>150)break;
-          if(bOcc.tripId===tripA.id)continue;
-          const tripB=state.data.trips.get(bOcc.tripId);if(!tripB||!active(tripB.id)||!allowedRoute(tripB.route,mode))continue;
-          for(const dest of destIds){
-            const k=tripB.stopIndex.get(dest);if(k===undefined||k<=bOcc.index)continue;
-            const legA=buildLeg(tripA,occ.index,j),legB=buildLeg(tripB,bOcc.index,k);
-            if(legB.arr<legB.dep||legB.arr<legA.arr)continue;
-            const key=`${tripA.id}|${j}|${tripB.id}|${k}`;if(seen.has(key))continue;seen.add(key);
-            const chance=transferChance(wait);
-            if(hideRisky&&chance<55)continue;
-            out.push({legs:[legA,legB],depart:legA.dep,arrive:legB.arr,transfers:1,transfer:{stopId:mid.sid,name:state.data.stops.get(mid.sid)?.name||mid.sid,wait,chance}});
-          }
-        }
-      }
-      checked++;
-      if(out.length>120)break;
-    }
-    if(out.length>120)break;
-  }
-  const dedup=new Map();for(const r of out){const k=r.legs.map(l=>l.tripId+':'+l.fromIndex+'-'+l.toIndex).join('|');if(!dedup.has(k))dedup.set(k,r);}
-  let arr=[...dedup.values()].filter(r=>r.arrive>=r.depart&&r.arrive-requested<24*60);
-  const sortMode=$('sortMode').value;
-  if(sortMode==='safe')arr.sort((a,b)=>(b.transfer?.chance??100)-(a.transfer?.chance??100) || a.arrive-b.arrive);
-  else if(sortMode==='fewest')arr.sort((a,b)=>a.transfers-b.transfers || a.arrive-b.arrive);
-  else arr.sort((a,b)=>a.arrive-b.arrive || (b.transfer?.chance??100)-(a.transfer?.chance??100));
-  return arr.slice(0,24);
-}
-function riskClass(chance){if(chance>=75)return 'badge-safe';if(chance>=50)return 'badge-caution';return 'badge-risk'}
-function confidenceClass(chance){if(chance>=75)return '';if(chance>=50)return 'risk';return 'bad'}
-function renderResults(results,meta={}){
-  state.results=results;state.demo=!!meta.demo;
-  $('resultsHeading').textContent=meta.demo?'Ukázkové spojení':results.length?`${results.length} nalezených spojení`:'Žádné vhodné spojení';
-  $('resultsSub').textContent=meta.demo?'Ilustrační náhled rozhraní · časy nejsou aktuálním odjezdem.':meta.sub||'Výsledky z plánovaného jízdního řádu.';
-  $('sortChip').textContent=meta.demo?'UKÁZKOVÁ DATA':$('sortMode').value==='safe'?'ŘAZENÍ · NEJBEZPEČNĚJŠÍ':$('sortMode').value==='fewest'?'ŘAZENÍ · NEJMÉNĚ PŘESTUPŮ':'ŘAZENÍ · NEJRYCHLEJŠÍ';
-  if(!results.length){$('resultsList').innerHTML=`<div class="empty-state"><div class="empty-icon">⌁</div><strong>Nenašel jsem vhodné spojení</strong><p>Zkus jiný čas, sniž minimální přestupní rezervu nebo vypni filtr rizikových přestupů. Data obsahují vlaky i autobusové linky včetně místních linek zařazených v datasetu merged.</p></div>`;return;}
-  $('resultsList').innerHTML=results.map((r,i)=>renderCard(r,i,meta.demo)).join('');
-}
-function routeTypeIcon(type){return type===2?'▰':'▱'}
-function renderCard(r,i,demo=false){
-  const dur=r.arrive-r.depart,first=r.legs[0],last=r.legs[r.legs.length-1];
-  let badge=demo?'<span class="route-badge badge-demo">UKÁZKA · NEŽIVÁ DATA</span>':r.transfers===0?'<span class="route-badge badge-direct">PŘÍMÝ SPOJ</span>':`<span class="route-badge ${riskClass(r.transfer.chance)}">${r.transfer.chance>=75?'DOBRÁ REZERVA':r.transfer.chance>=50?'NAPJATÝ PŘESTUP':'VYSOKÉ RIZIKO'}</span>`;
-  const legsHtml=r.legs.map((leg,j)=>{
-    const routeName=leg.route.short?`Linka ${leg.route.short}`:leg.route.long||'Spoj';
-    const operator=state.data?.agencies.get(leg.route.agency)||'';
-    const type=leg.route.type===2?'Vlak':'Autobus';
-    const transfer=j>0?`<div class="transfer-row">Přestup ${r.transfer.wait} min · ${escapeHtml(r.transfer.name)}</div>`:'';
-    return `${transfer}<div class="leg"><div class="leg-icon">${routeTypeIcon(leg.route.type)}</div><div class="leg-time">${formatTime(leg.dep)}<br><span class="leg-sub">${formatTime(leg.arr)}</span></div><div class="leg-line"><strong>${escapeHtml(routeName)}</strong> · ${type}<div class="leg-sub">${escapeHtml(leg.from)} → ${escapeHtml(leg.to)}${operator?' · '+escapeHtml(operator):''}</div></div><div class="leg-duration">${minutesLabel(leg.arr-leg.dep)}</div></div>`;
-  }).join('');
-  const wait=r.transfer?.wait??0,chance=r.transfer?.chance??null;
-  const conf=chance===null?`<div class="confidence"><div class="confidence-ring">—</div><div class="confidence-text"><strong>Bez přestupu</strong><span>Žádné riziko zmeškání návazného spoje</span></div></div>`:`<div class="confidence ${confidenceClass(chance)}"><div class="confidence-ring">${chance}%</div><div class="confidence-text"><strong>Odhad stihnutí přestupu</strong><span>${wait} min na přestup · orientační model</span></div></div>`;
-  return `<article class="route-card ${demo?'demo':''}"><div class="route-mainline"><div><div class="time-big">${formatTime(r.depart)}</div><div class="station-mini" title="${escapeHtml(first.from)}">${escapeHtml(first.from)}</div></div><div class="route-track"><div class="track-line"></div><div class="track-middle"><b>${minutesLabel(dur)}</b><span>${r.transfers===0?'přímý spoj':`${r.transfers} přestup`}</span></div><div class="track-line"></div></div><div><div class="time-big">${formatTime(r.arrive)}</div><div class="station-mini" title="${escapeHtml(last.to)}">${escapeHtml(last.to)}</div></div>${badge}</div><div class="route-meta"><strong>${r.transfers===0?'Bez přestupu':`Přestup: ${escapeHtml(r.transfer.name)}`}</strong><span class="meta-sep"></span><span>${r.legs.length} spoj${r.legs.length===1?'':'e'}</span><span class="meta-sep"></span><span>Celkem ${minutesLabel(dur)}</span></div><div class="legs">${legsHtml}</div><div class="route-foot">${conf}<div class="card-actions"><button class="mini-btn" onclick="showDetail(${i})">Detail</button><button class="mini-btn" onclick="copyJourney(${i})">Kopírovat</button><button class="mini-btn" onclick="downloadIcs(${i})">+ Kalendář</button></div></div></article>`;
-}
-function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$('searchForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  if(!state.data){setBanner('warn','Jízdní řády zatím nejsou načtené','Klikni na „Aktualizovat data“ nebo použij ukázkový režim.');return;}
-  const params={from:$('from').value.trim(),to:$('to').value.trim(),date:$('travelDate').value,time:$('travelTime').value,mode:$('transport').value,minTransfer:Number($('minTransfer').value),directOnly:$('directOnly').checked,hideRisky:$('hideRisky').checked,sort:$('sortMode').value};
-  if(!params.date||!params.time){setBanner('warn','Chybí datum nebo čas','Vyplň datum a čas odjezdu.');return;}
-  try{
-    $('searchBtn').disabled=true;$('searchBtn').textContent='Počítám…';
-    setTimeout(()=>{
-      try{
-        const results=searchRoutes(params);
-        renderResults(results,{sub:`${params.from} → ${params.to} · ${params.date} od ${params.time} · plánovaný jízdní řád`});
-        if(results.length)setBanner('ok','Vyhledávání dokončeno',`Našel jsem ${results.length} možností. Pozor: tento zdroj obsahuje plánované časy, ne aktuální zpoždění vlaků.`);
-        else setBanner('info','Bez výsledků','Zkus upravit čas, povolit autobus nebo snížit minimální čas na přestup.');
-        $('results').scrollIntoView({behavior:'smooth',block:'start'});
-      }catch(err){setBanner('warn','Vyhledávání se nepodařilo',err.message);}
-      finally{$('searchBtn').disabled=false;$('searchBtn').innerHTML='⌕ &nbsp;Vyhledat spojení';}
-    },30);
-  }catch(err){setBanner('warn','Vyhledávání se nepodařilo',err.message);$('searchBtn').disabled=false;}
-});
-$('demoBtn').addEventListener('click',()=>{
-  const demo=[
-    {depart:8*60+12,arrive:9*60+18,transfers:1,transfer:{name:'Česká Třebová',wait:11,chance:82},legs:[
-      {route:{short:'Os 5010',type:2},from:'Ústí nad Orlicí',to:'Česká Třebová',dep:8*60+12,arr:8*60+29},
-      {route:{short:'Os 7182',type:2},from:'Česká Třebová',to:'Lanškroun',dep:8*60+40,arr:9*60+18}]},
-    {depart:8*60+35,arrive:9*60+7,transfers:0,transfer:null,legs:[
-      {route:{short:'Os 5004',type:2},from:'Ústí nad Orlicí',to:'Letohrad',dep:8*60+35,arr:9*60+7}]},
-    {depart:8*60+48,arrive:10*60+2,transfers:1,transfer:{name:'Letohrad',wait:4,chance:39},legs:[
-      {route:{short:'Bus 700',type:3},from:'Žamberk',to:'Letohrad',dep:8*60+48,arr:9*60+12},
-      {route:{short:'Os 2008',type:2},from:'Letohrad',to:'Ústí nad Orlicí',dep:9*60+16,arr:10*60+2}]}
-  ];
-  $('from').value='Ústí nad Orlicí';$('to').value='Lanškroun';renderResults(demo,{demo:true});
-  setBanner('warn','Ukázkový režim','Následující časy a spoje slouží pouze jako ilustrace funkcí. Nejsou to aktuální odjezdy ani ověřený jízdní řád.');
-  $('results').scrollIntoView({behavior:'smooth',block:'start'});
-});
-function journeyText(r){
-  const first=r.legs[0],last=r.legs[r.legs.length-1];
-  let s=`${first.from} ${formatTime(r.depart).replace(/<[^>]*>/g,'')} → ${last.to} ${formatTime(r.arrive).replace(/<[^>]*>/g,'')}\n`;
-  s+=r.legs.map(l=>`${l.route.short||l.route.long}: ${l.from} ${formatTime(l.dep).replace(/<[^>]*>/g,'')} – ${l.to} ${formatTime(l.arr).replace(/<[^>]*>/g,'')}`).join('\n');
-  if(r.transfer)s+=`\nPřestup v ${r.transfer.name}: ${r.transfer.wait} min, orientační odhad stihnutí ${r.transfer.chance} %.`;
-  s+='\nJízdní řád bez ověřených živých zpoždění.';return s;
-}
-async function copyJourney(i){const r=state.results[i];if(!r)return;try{await navigator.clipboard.writeText(journeyText(r));setBanner('ok','Spojení zkopírováno','Itinerář je ve schránce.');}catch(e){setBanner('warn','Kopírování není dostupné','Prohlížeč nepovolil přístup ke schránce.');}}
-function showDetail(i){
-  const r=state.results[i];if(!r)return;
-  const first=r.legs[0],last=r.legs[r.legs.length-1];
-  let html=`<p><strong>${escapeHtml(first.from)} → ${escapeHtml(last.to)}</strong><br>${formatTime(r.depart)} – ${formatTime(r.arrive)} · celkem ${minutesLabel(r.arrive-r.depart)}</p>`;
-  html+='<ul>'+r.legs.map(l=>`<li><strong>${escapeHtml(l.route.short||l.route.long||'Spoj')}</strong>: ${escapeHtml(l.from)} (${formatTime(l.dep)}) → ${escapeHtml(l.to)} (${formatTime(l.arr)}).</li>`).join('')+'</ul>';
-  if(r.transfer){html+=`<p><strong>Přestup v ${escapeHtml(r.transfer.name)}:</strong> ${r.transfer.wait} minut. Orientační odhad, že podle plánované rezervy stihneš přestup: <strong>${r.transfer.chance} %</strong>.</p><p>Odhad je heuristika podle časové rezervy. Nezohledňuje aktuální zpoždění, konkrétní vzdálenost mezi nástupišti ani historickou spolehlivost daného spoje.</p>`;}else{html+='<p><strong>Přímý spoj:</strong> cesta nemá přestupní riziko. Přesto může být spoj sám zpožděn.</p>';}
-  html+='<p><strong>Aktuální provoz:</strong> v tomto vydání jsou plánované jízdní řády. Aktuální polohy a zpoždění nejsou pro tento spoj ověřené.</p>';
-  if(state.demo)html+='<p><strong>Upozornění:</strong> toto je pouze ukázkový záznam rozhraní, nikoliv skutečný spoj.</p>';
-  $('modalTitle').textContent='Detail spojení';$('modalBody').innerHTML=html;$('modalBackdrop').classList.add('open');
-}
-function downloadIcs(i){
-  const r=state.results[i];if(!r)return;if(state.demo){setBanner('warn','Ukázku nelze uložit jako skutečný spoj','Nejprve načti aktuální jízdní řády a vyhledej reálné spojení.');return;}
-  const date=$('travelDate').value,first=r.legs[0],last=r.legs[r.legs.length-1];
-  const base=date.replaceAll('-','');
-  const toStamp=m=>{const d=Math.floor(m/1440),v=m%1440;const dt=new Date(`${date}T12:00:00`);dt.setDate(dt.getDate()+d);return `${localDate(dt).replaceAll('-','')}T${pad(Math.floor(v/60))}${pad(v%60)}00`;};
-  const desc=journeyText(r).replace(/\n/g,'\\n').replace(/[,;]/g,'\\$&');
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SpojIQ//CS','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:spojiq-${Date.now()}-${i}@spojiq.local`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}`,`DTSTART;TZID=Europe/Prague:${toStamp(r.depart)}`,`DTEND;TZID=Europe/Prague:${toStamp(r.arrive)}`,`SUMMARY:${first.from} – ${last.to}`,`DESCRIPTION:${desc}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');
-  const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`spojiq-${base}.ics`;a.click();URL.revokeObjectURL(url);setBanner('ok','Kalendář připraven','Soubor ICS byl vytvořen a můžeš ho importovat do kalendáře.');
-}
-$('modalClose').addEventListener('click',()=>$('modalBackdrop').classList.remove('open'));
-$('modalBackdrop').addEventListener('click',e=>{if(e.target===$('modalBackdrop'))$('modalBackdrop').classList.remove('open');});
-window.addEventListener('keydown',e=>{if(e.key==='Escape')$('modalBackdrop').classList.remove('open');});
-initDate();
-// Auto-load the newest public timetable release. The demo remains available if the source is unreachable.
-loadData();
-</script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="js/core.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
