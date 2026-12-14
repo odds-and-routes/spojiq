@@ -3,7 +3,8 @@
  * Keeps Photon requests out of the visitor's browser and caches popular
  * Czech place searches at the edge for one hour.
  */
-export async function onRequestGet({ request, waitUntil }) {
+export async function onRequestGet(context) {
+  const request = context.request;
   const requestUrl = new URL(request.url);
   const query = (requestUrl.searchParams.get("q") || "").trim();
   if (query.length < 2 || query.length > 100) {
@@ -70,8 +71,8 @@ export async function onRequestGet({ request, waitUntil }) {
     });
 
     try {
-      if (typeof waitUntil === "function") {
-        waitUntil(caches.default.put(cacheKey, response.clone()));
+      if (typeof context.waitUntil === "function") {
+        context.waitUntil(caches.default.put(cacheKey, response.clone()));
       }
     } catch {
       // Return the valid response even if cache storage is unavailable.
