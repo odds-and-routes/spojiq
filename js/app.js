@@ -191,53 +191,185 @@
     $(`${which}Input`).classList.remove('invalid');
   }
 
+  function buildPlaceFromOpenMeteo(item) {
+    if (String(item?.country_code || '').toUpperCase() !== 'CZ') return null;
+    const lat = Number(item.latitude), lon = Number(item.longitude);
+    const name = String(item.name || '').trim();
+    if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    return {
+      name,
+      lat,
+      lon,
+      city: name,
+      district: item.admin2 || item.admin3 || '',
+      state: item.admin1 || '',
+      country: item.country || 'Česko',
+      osmKey: 'place',
+      osmValue: 'village',
+      featureType: item.feature_code || '',
+      source: 'open-meteo'
+    };
+  }
+
+  function dedupeAndRankPlaces(places, query) {
+    const deduped = [];
+    const seen = new Set();
+    for (const place of places) {
+      if (!place) continue;
+      const signature = `${cacheKey(place.name)}|${Number(place.lat).toFixed(3)}|${Number(place.lon).toFixed(3)}`;
+      if (!seen.has(signature)) {
+        seen.add(signature);
+        deduped.push(place);
+      }
+    }
+    deduped.sort((a, b) => placePriority(a, query) - placePriority(b, query));
+    return deduped.slice(0, 8);
+  }
+
+  async function fetchJsonWithTimeout(url, parentSignal, timeoutMs = 4500) {
+    const requestController = new AbortController();
+    const abortFromParent = () => requestController.abort();
+    if (parentSignal?.aborted) requestController.abort();
+    else parentSignal?.addEventListener('abort', abortFromParent, { once: true });
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      requestController.abort();
+    }, timeoutMs);
+    try {
+      const response = await fetch(url, {
+        signal: requestController.signal,
+        headers: { Accept: 'application/geo+json, application/json' },
+        cache: 'no-store'
+      });
+      if (!response.ok) throw new Error(`Vyhledávání míst vrátilo HTTP ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      if (timedOut && !parentSignal?.aborted) {
+        const timeoutError = new Error('Vyhledávání míst trvalo příliš dlouho.');
+        timeoutError.code = 'GEOCODE_TIMEOUT';
+        throw timeoutError;
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      parentSignal?.removeEventListener('abort', abortFromParent);
+    }
+  }
+
   async function geocode(which, rawQuery) {
     const query = rawQuery.trim();
+    const input = $(`${which}Input`);
     if (query.length < 2) { hideSuggestions(which); return; }
+
     if (state.controllers[which]) state.controllers[which].abort();
+    const controller = new AbortController();
+    state.controllers[which] = controller;
+    const isCurrentRequest = () =>
+      state.controllers[which] === controller &&
+      cacheKey(input.value) === cacheKey(query);
+
     const cached = getGeocodeCache();
     const key = cacheKey(query);
     const cacheEntry = cached[key];
     const now = Date.now();
-    if (cacheEntry && now - cacheEntry.savedAt < 14 * 86400000 && Array.isArray(cacheEntry.items)) {
-      const cachedPlaces = cacheEntry.items.map(p => ({ ...p, source: 'cache' }));
-      setSuggestions(which, cachedPlaces.slice(0, 8));
-      // Fresh cache does not suppress a background refresh; it simply makes typeahead immediate.
+    const hasFreshCache = Boolean(
+      cacheEntry &&
+      now - cacheEntry.savedAt < 14 * 86400000 &&
+      Array.isArray(cacheEntry.items) &&
+      cacheEntry.items.length
+    );
+
+    if (hasFreshCache) {
+      setSuggestions(which, cacheEntry.items.map(p => ({ ...p, source: 'cache' })).slice(0, 8));
     } else {
       setSuggestions(which, [], 'Hledám město nebo obec…');
     }
-    const controller = new AbortController();
-    state.controllers[which] = controller;
-    const url = new URL(PHOTON_URL);
-    url.searchParams.set('q', query);
-    url.searchParams.set('limit', '10');
-    url.searchParams.set('lang', 'cs');
-    url.searchParams.set('lat', '49.8');
-    url.searchParams.set('lon', '15.5');
-    url.searchParams.set('zoom', '6');
-    try {
-      const response = await fetch(url.toString(), { signal: controller.signal, headers: { Accept: 'application/geo+json, application/json' } });
-      if (!response.ok) throw new Error(`Geokódování vrátilo HTTP ${response.status}`);
-      const data = await response.json();
-      const places = (data.features || []).map(buildPlaceFromPhoton).filter(Boolean).filter(isLikelyCzech);
-      const deduped = [];
-      const seen = new Set();
-      for (const p of places) {
-        const signature = `${cacheKey(p.name)}|${p.lat.toFixed(3)}|${p.lon.toFixed(3)}`;
-        if (!seen.has(signature)) { seen.add(signature); deduped.push(p); }
+
+    const photonUrl = new URL(PHOTON_URL);
+    photonUrl.searchParams.set('q', query);
+    photonUrl.searchParams.set('limit', '10');
+    photonUrl.searchParams.set('lang', 'cs');
+    photonUrl.searchParams.set('lat', '49.8');
+    photonUrl.searchParams.set('lon', '15.5');
+    photonUrl.searchParams.set('zoom', '6');
+
+    const meteoUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
+    meteoUrl.searchParams.set('name', query);
+    meteoUrl.searchParams.set('count', '15');
+    meteoUrl.searchParams.set('language', 'cs');
+    meteoUrl.searchParams.set('format', 'json');
+
+    // On Cloudflare Pages, prefer the same-origin proxy. It avoids browser-side
+    // cross-origin failures and lets Cloudflare cache popular place searches.
+    const providers = [];
+    if (location.protocol === 'https:' && location.hostname.endsWith('.pages.dev')) {
+      const proxyUrl = new URL('/api/geocode', location.origin);
+      proxyUrl.searchParams.set('q', query);
+      proxyUrl.searchParams.set('limit', '10');
+      proxyUrl.searchParams.set('lang', 'cs');
+      providers.push({
+        name: 'Cloudflare',
+        url: proxyUrl,
+        map: data => (data.features || []).map(buildPlaceFromPhoton).filter(Boolean).filter(isLikelyCzech)
+      });
+    }
+    providers.push({
+      name: 'Photon',
+      url: photonUrl,
+      map: data => (data.features || []).map(buildPlaceFromPhoton).filter(Boolean).filter(isLikelyCzech)
+    });
+    providers.push({
+      name: 'Open-Meteo',
+      url: meteoUrl,
+      map: data => (data.results || []).map(buildPlaceFromOpenMeteo).filter(Boolean)
+    });
+
+    let providerResponded = false;
+    let lastError = null;
+    for (const provider of providers) {
+      if (!isCurrentRequest() || controller.signal.aborted) return;
+      try {
+        const data = await fetchJsonWithTimeout(provider.url.toString(), controller.signal, 4500);
+        if (!isCurrentRequest() || controller.signal.aborted) return;
+        providerResponded = true;
+        const places = dedupeAndRankPlaces(provider.map(data), query);
+        if (!places.length) continue;
+
+        cached[key] = { savedAt: Date.now(), items: places };
+        setGeocodeCache(cached);
+        setSuggestions(which, places);
+        setApiStatus('Našeptávač online', true);
+        return;
+      } catch (error) {
+        if (controller.signal.aborted || error.name === 'AbortError') return;
+        lastError = error;
       }
-      deduped.sort((a, b) => placePriority(a, query) - placePriority(b, query));
-      cached[key] = { savedAt: now, items: deduped.slice(0, 8) };
-      setGeocodeCache(cached);
-      if ($(`${which}Input`).value.trim() === rawQuery.trim()) {
-        if (deduped.length) setSuggestions(which, deduped.slice(0, 8));
-        else setSuggestions(which, [], 'V ČR jsem takové místo nenašel. Zkus název bez části obce.');
-      }
-    } catch (error) {
-      if (error.name === 'AbortError') return;
-      const fallback = fallbackMatches(query);
-      if (fallback.length) setSuggestions(which, fallback, '');
-      else if (!(cacheEntry && cacheEntry.items?.length)) setSuggestions(which, [], 'Online našeptávač je nedostupný. Zkontroluj internet nebo zkus později.');
+    }
+
+    if (!isCurrentRequest() || controller.signal.aborted) return;
+
+    const localFallback = fallbackMatches(query);
+    if (localFallback.length) {
+      setSuggestions(which, localFallback);
+      setApiStatus('Offline · místní návrhy', false);
+      return;
+    }
+
+    if (hasFreshCache) {
+      setSuggestions(which, cacheEntry.items.map(p => ({ ...p, source: 'cache' })).slice(0, 8));
+      setApiStatus('Používám uložená místa', false);
+      return;
+    }
+
+    if (providerResponded) {
+      setSuggestions(which, [], 'Takové místo jsem v Česku nenašel. Zkus celý název obce.');
+      setApiStatus('Našeptávač online', true);
+    } else {
+      const detail = lastError?.code === 'GEOCODE_TIMEOUT'
+        ? 'Vyhledávání míst neodpovědělo včas.'
+        : 'Nepodařilo se připojit ke zdrojům míst.';
+      setSuggestions(which, [], `${detail} Zkus to znovu za chvíli.`);
       setApiStatus('Našeptávač offline', false);
     }
   }
@@ -264,7 +396,15 @@
       $(`${which}Selected`).textContent = '';
       input.closest('.place-input-wrap').classList.toggle('has-value', input.value.length > 0);
       clearTimeout(state.debounce[which]);
+      // Cancel the previous query immediately. Otherwise a late error from an
+      // older keystroke can mark the whole autocomplete as offline.
+      if (state.controllers[which]) state.controllers[which].abort();
+      state.controllers[which] = null;
       const raw = input.value;
+      if (raw.trim().length < 2) {
+        hideSuggestions(which);
+        return;
+      }
       state.debounce[which] = setTimeout(() => geocode(which, raw), 260);
     });
     input.addEventListener('focus', () => {
@@ -768,6 +908,14 @@
       }
     });
     setApiStatus('Připraveno', true);
+    window.addEventListener('online', () => {
+      setApiStatus('Připojeno', true);
+      for (const which of ['from', 'to']) {
+        const value = $(`${which}Input`).value.trim();
+        if (value.length >= 2 && !state.places[which]) geocode(which, value);
+      }
+    });
+    window.addEventListener('offline', () => setApiStatus('Bez připojení', false));
     if (location.protocol === 'file:') {
       setApiStatus('Otevři přes GitHub Pages', false);
       showToast('Pro spolehlivé vyhledávání otevři veřejnou HTTPS adresu GitHub Pages, ne lokální soubor.', 'error');
