@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101c2d">
-  <meta name="description" content="SpojIQ – chytré vyhledávání vlaků, autobusů a městské dopravy v České republice.">
-  <title>SpojIQ — chytrý vyhledávač spojení</title>
+  <meta name="description" content="Spojiq – chytré vyhledávání vlaků, autobusů a městské dopravy v České republice.">
+  <title>Spojiq — chytrý vyhledávač spojení</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
@@ -13,9 +13,9 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner wrap">
-      <a class="brand" href="./" aria-label="SpojIQ – úvodní stránka">
+      <a class="brand" href="./" aria-label="Spojiq – úvodní stránka">
         <span class="brand-icon">↗</span>
-        <span>SpojIQ <small>CESTUJ CHYTŘEJI</small></span>
+        <span>Spojiq <small>CESTUJ CHYTŘEJI</small></span>
       </a>
       <nav class="topnav" aria-label="Hlavní navigace">
         <a href="#planner">Vyhledat</a>
@@ -34,7 +34,7 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="eyebrow-line"></span> VEŘEJNÁ DOPRAVA V ČESKU</div>
         <h1>Každá cesta.<br><em>Chytřejší přestup.</em></h1>
-        <p>Vyhledej spojení zadáním města nebo vesnice. SpojIQ najde okolní zastávky, porovná vlaky, autobusy i MHD a ukáže, co tě na cestě čeká.</p>
+        <p>Vyhledej spojení zadáním města nebo vesnice. Spojiq najde okolní zastávky, porovná vlaky, autobusy i MHD a ukáže, co tě na cestě čeká.</p>
         <div class="hero-points">
           <span><b>01</b> Celá ČR</span>
           <span><b>02</b> Vlaky + autobusy + MHD</span>
@@ -95,9 +95,13 @@
         </div>
 
         <div class="settings-grid">
-          <div class="control-field">
-            <label for="dateTime">DATUM A ČAS</label>
+          <div class="control-field time-control">
+            <div class="time-field-heading">
+              <label for="dateTime">DATUM A ČAS</label>
+              <button type="button" class="time-now-button" id="setCurrentTimeButton">Teď ↻</button>
+            </div>
             <input id="dateTime" type="datetime-local" required>
+            <small class="time-hint" id="timeHint">Výchozí čas se průběžně posouvá podle aktuálního času.</small>
           </div>
           <div class="control-field">
             <label for="timeMode">ČAS ZNAMENÁ</label>
@@ -176,6 +180,18 @@
         </div>
         <div class="result-meta" id="resultMeta"></div>
       </div>
+      <div class="results-toolbar" aria-label="Filtry a aktuálnost výsledků">
+        <div class="transport-filters" role="group" aria-label="Filtrovat podle dopravy">
+          <span class="filter-title">DOPRAVA</span>
+          <label class="mode-filter"><input id="filterTrain" type="checkbox" checked><span>🚆 Vlaky</span></label>
+          <label class="mode-filter"><input id="filterBus" type="checkbox" checked><span>🚌 Autobusy</span></label>
+          <label class="mode-filter"><input id="filterCity" type="checkbox" checked><span>🚊 MHD a ostatní</span></label>
+        </div>
+        <div class="live-tools">
+          <span id="liveUpdateStatus">Zpoždění se zobrazí, pokud je dopravní zdroj poskytuje.</span>
+          <button type="button" class="refresh-live-button" id="refreshLiveButton" disabled>↻ Obnovit zpoždění</button>
+        </div>
+      </div>
       <div id="resultsNotice" class="notice" hidden></div>
       <div id="resultsList" class="results-list">
         <div class="empty-state">
@@ -198,7 +214,7 @@
     <section class="about-grid" id="about">
       <article class="info-card">
         <div class="info-icon">◉</div><h3>Odhad přestupu, ne hádání</h3>
-        <p>Plánovač předává minimální čas na přestup skutečnému dopravnímu algoritmu. SpojIQ navíc rozlišuje přestup od pokračování stejným vozidlem.</p>
+        <p>Plánovač předává minimální čas na přestup skutečnému dopravnímu algoritmu. Spojiq navíc rozlišuje přestup od pokračování stejným vozidlem.</p>
       </article>
       <article class="info-card">
         <div class="info-icon">⌁</div><h3>Živá data, když jsou k dispozici</h3>
@@ -211,14 +227,14 @@
     </section>
 
     <footer class="footer">
-      <div class="footer-brand">SpojIQ <span>· Cestuj chytřeji</span></div>
+      <div class="footer-brand">Spojiq <span>· Cestuj chytřeji</span></div>
       <div class="footer-links">
         <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Zdroje Transitous</a>
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
         <a href="https://github.com/tangero/jizdni-rady-czech-republic" target="_blank" rel="noopener">České GTFS</a>
         <a href="https://github.com/motis-project/motis" target="_blank" rel="noopener">MOTIS</a>
       </div>
-      <p>SpojIQ je nezávislý nekomerční projekt. Není oficiální aplikací dopravce ani IDOSu. Dostupnost spojů a živých dat závisí na zdrojích třetích stran.</p>
+      <p>Spojiq je nezávislý nekomerční projekt. Není oficiální aplikací dopravce ani IDOSu. Dostupnost spojů a živých dat závisí na zdrojích třetích stran.</p>
     </footer>
   </main>
 
