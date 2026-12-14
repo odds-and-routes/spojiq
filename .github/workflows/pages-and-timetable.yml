@@ -170,6 +170,17 @@ jobs:
               --notes "Zrušené spoje se už nenabízejí jako použitelné. Přidána GPS navigace pěších úseků, srozumitelnější přestupní časy a vzdálenosti, automatické obnovování dostupných zpoždění, průběžná aktualizace výchozího času a filtry vlaků, autobusů a MHD. Nový vzhled výsledků lépe funguje i na mobilu."
           fi
 
+          if gh release view v1.3.0 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "Spojiq 1.3.0 already exists."
+          else
+            gh release create v1.3.0 \
+              --repo "$GH_REPO" \
+              --target main \
+              --title "Spojiq 1.3.0 – zastávky, poloha a nové rozhraní" \
+              --latest \
+              --notes "Kompletně přepracované rozhraní bez emoji. Vyhledávání adres, obcí a konkrétních zastávek přes MOTIS. Tlačítko Moje poloha s reverzním určením adresy a plánováním pěšího přístupu k nejbližší zastávce. Všechny mezilehlé zastávky jednotlivých spojů jsou nyní viditelné přímo ve výsledku. Nové responzivní rozložení pro mobil i počítač."
+          fi
+
       - name: Prepare Pages artifact
         if: steps.install.outputs.ready == 'true'
         run: |
