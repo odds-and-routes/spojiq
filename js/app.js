@@ -717,6 +717,10 @@
       showToast('V datech chybí souřadnice cíle pěšího úseku.', 'error');
       return;
     }
+    if (!navigator.geolocation) {
+      showToast('Tento prohlížeč neposkytuje GPS polohu. Pěší navigace vyžaduje GPS.', 'error');
+      return;
+    }
     const tab = window.open('about:blank', '_blank');
     if (!tab) {
       showToast('Pro otevření navigace povol nové okno nebo kartu.', 'error');
@@ -728,28 +732,17 @@
         encodeURIComponent(destination.lat + ',' + destination.lon) +
         '&travelmode=walking&dir_action=navigate';
       tab.location.href = url;
-    };
-    if (!navigator.geolocation) {
-      if (plannedFrom) openRoute(plannedFrom);
-      else { tab.close(); showToast('Tento prohlížeč neposkytuje GPS polohu.', 'error'); }
-      return;
     }
     button.disabled = true;
     button.textContent = 'Zjišťuji GPS…';
     navigator.geolocation.getCurrentPosition(position => {
       const current = { lat: position.coords.latitude, lon: position.coords.longitude };
-      const origin = plannedFrom && distanceBetween(current, plannedFrom) <= 1200 ? current : (plannedFrom || current);
-      openRoute(origin);
+      openRoute(current);
       button.disabled = false;
       button.textContent = '⌖ Navigovat s GPS';
     }, () => {
-      if (plannedFrom) {
-        openRoute(plannedFrom);
-        showToast('Přesnou GPS se nepodařilo získat. Otevírám trasu mezi zastávkami.');
-      } else {
-        tab.close();
-        showToast('Povol GPS v telefonu a zkus navigaci znovu.', 'error');
-      }
+      tab.close();
+      showToast('Povol GPS polohu v telefonu a potom navigaci spusť znovu.', 'error');
       button.disabled = false;
       button.textContent = '⌖ Navigovat s GPS';
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
@@ -971,7 +964,7 @@
     try {
       const query = state.lastSearch;
       const data = await requestPlan(query.from, query.to, query.opts, controller.signal);
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || state.lastSearch !== query) return;
       const rawItineraries = Array.isArray(data.itineraries) ? data.itineraries : [];
       if (!rawItineraries.length && state.results.length) throw new Error('zdroj nevrátil žádné potvrzené možnosti');
       const usable = rawItineraries.filter(item => !Core.assessItinerary(item, query.opts.minTransferTime).cancelled);
@@ -984,6 +977,7 @@
       renderResults(state.results, state.lastBroadened, data);
       if (manual) showToast('Spojení i dostupná živá zpoždění byla obnovena.');
     } catch (error) {
+      if (state.lastSearch !== query) return;
       state.lastRefreshError = error.name === 'AbortError' ? 'vypršel čas aktualizace' : (error.message || 'zdroj neodpovídá');
       renderResults(state.results, state.lastBroadened, state.lastRawData || {});
       if (manual) showToast('Aktualizace se nepodařila. Ponechávám poslední načtené výsledky.', 'error');
@@ -1151,7 +1145,7 @@
     const reorderResults = () => {
       if (state.results.length) {
         state.results = Core.sortItineraries(state.results, $('avoidRisk').checked ? 'reliable' : $('sortBy').value, state.lastParams?.minTransferTime || 6);
-        state.expanded.clear(); renderResults(state.results, false, {});
+        state.expanded.clear(); renderResults(state.results, state.lastBroadened, state.lastRawData || {});
       }
     };
     $('sortBy').addEventListener('change', reorderResults);
