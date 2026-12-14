@@ -1369,6 +1369,7 @@
     if (state.vehicleKey) {
       setVehicleMapStatus('Připravuji načtení aktuálních poloh…');
       loadVehiclePositions(false);
+      setVehicleAutoRefresh($('vehicleAutoRefresh').checked);
     } else {
       setVehicleMapStatus('Pro skutečné polohy autobusů PID vlož bezplatný Golemio API klíč.');
     }
@@ -1414,7 +1415,12 @@
         state.vehicleMapDidFit=true;
       }
     } catch(error) {
-      setVehicleMapStatus(error.name==='AbortError'?'Golemio neodpovědělo včas. Zkus obnovu znovu.':error.message || 'Polohy vozidel se nepodařilo načíst.',true);
+      const message = error.name==='AbortError' ? 'Golemio neodpovědělo včas. Zkus obnovu znovu.' : error.message || 'Polohy vozidel se nepodařilo načíst.';
+      setVehicleMapStatus(message,true);
+      if (message.includes('API klíč') || message.includes('Golemio klíč')) {
+        $('vehicleAutoRefresh').checked=false;
+        setVehicleAutoRefresh(false);
+      }
     } finally {
       clearTimeout(timeout);
       state.vehicleMapBusy=false;
