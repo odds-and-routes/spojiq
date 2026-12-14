@@ -1281,7 +1281,7 @@
     const status=$('vehicleMapStatus');
     if (status) {
       status.textContent=message;
-      status.classList.toggle('is-error',Boolean(isError));
+      status.parentElement?.classList.toggle('is-error',Boolean(isError));
     }
   }
 
