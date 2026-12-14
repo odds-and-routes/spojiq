@@ -480,3 +480,83 @@ body{background:#f1f8f6;color:#203b4b}
 
 .vehicle-heading-links{display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap}
 @media(max-width:640px){.vehicle-heading-links{display:grid;grid-template-columns:1fr 1fr;width:100%}.vehicle-heading-links .vehicle-source-link{text-align:center;white-space:normal}}
+
+
+/* Spojiq 1.5.0 — departure-board typography and source shortcuts */
+.stop-row{min-height:50px}
+.stop-information strong{font-size:13px;line-height:1.35;white-space:normal}
+.stop-information small{font-size:10px;line-height:1.35}
+.stop-time-entry{min-width:54px}
+.stop-time-entry strong{font-size:14px}
+.stop-time-entry>small:first-child{font-size:9px}
+.stop-time-entry .planned-time{font-size:9px}
+.stop-time-entry .delay-value,.stop-time-entry .on-time-value{
+  display:inline-block;margin-top:3px;padding:3px 7px;border-radius:999px;
+  background:#fff3dd;color:#8f5d17;font-size:10px;font-weight:900
+}
+.stop-time-entry .delay-value.delay-medium{background:#ffefd6;color:#87500d}
+.stop-time-entry .delay-value.delay-high{background:#ffe5e8;color:#a52f40}
+.stop-time-entry .delay-value.early,.stop-time-entry .on-time-value{background:#e5f5ec;color:#24724f}
+.stop-time-entry.is-live strong{color:#174c65}
+.regional-live-link{
+  display:flex;min-width:0;flex-direction:column;justify-content:center;gap:2px;
+  min-height:42px;padding:7px 11px;border:1px solid #d5e6e1;border-radius:10px;
+  background:#f6fbf8;text-decoration:none;line-height:1.25
+}
+.regional-live-link strong{font-size:11px;font-weight:900;color:#185c67}
+.regional-live-link span{font-size:9px;color:#6d8587}
+.regional-live-link.iredo{border-color:#b9ded2;background:#eaf7f1}
+.regional-live-link.idos{border-color:#dbe4ed;background:#f5f8fb}
+.departure-countdown{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:11px;padding:10px 13px;border:1px solid #d7e8e2;border-radius:12px;
+  background:linear-gradient(110deg,#eff9f4,#f8fbfc)
+}
+.departure-countdown>span{font-size:9px;font-weight:900;letter-spacing:.08em;color:#65817f}
+.departure-countdown>strong{font-size:17px;font-weight:900;color:#176b61;font-variant-numeric:tabular-nums}
+.departure-countdown.is-live{border-color:#b7dfd1;background:linear-gradient(110deg,#e6f7ee,#f4fbf8)}
+.departure-countdown.is-schedule{border-color:#e0e7ed;background:linear-gradient(110deg,#f3f6f9,#fbfcfd)}
+.departure-countdown[hidden]{display:none}
+@media(max-width:640px){
+  .live-tools{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:8px}
+  #liveUpdateStatus{grid-column:1/-1;max-width:none;font-size:12px;line-height:1.45}
+  .regional-live-link{min-height:58px;padding:9px 10px}
+  .regional-live-link strong{font-size:13px}
+  .regional-live-link span{font-size:10px;line-height:1.3}
+  .refresh-live-button{grid-column:1/-1;width:100%;height:46px;font-size:13px}
+  .journey-top{padding:16px 13px}
+  .time-block strong{font-size:27px}
+  .time-block span{font-size:11px;line-height:1.3}
+  .journey-tags{gap:7px;margin-top:12px}
+  .journey-tags .tag{padding:8px 10px;font-size:12px;line-height:1.3}
+  .departure-countdown{margin-top:12px;padding:11px 12px;border-radius:12px}
+  .departure-countdown>span{font-size:10px;line-height:1.35}
+  .departure-countdown>strong{font-size:21px;white-space:nowrap}
+  .segment-header{padding:11px 10px}
+  .segment-mode{min-width:62px;padding:7px 8px;font-size:10px}
+  .segment-heading strong{font-size:13px;line-height:1.25}
+  .segment-heading span{font-size:10px}
+  .segment-direction{font-size:10px}
+  .segment-duration{font-size:11px}
+  .segment-stops{padding:8px 9px}
+  .stop-row{grid-template-columns:12px minmax(0,1fr) auto;gap:8px;min-height:68px;padding:9px 0}
+  .stop-information{gap:4px}
+  .stop-information strong{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+  .stop-information small{font-size:10px;line-height:1.35}
+  .stop-timeline i{width:9px;height:9px}
+  .stop-row.is-first .stop-timeline i,.stop-row.is-last .stop-timeline i{width:11px;height:11px}
+  .stop-clock{gap:5px;align-items:center}
+  .stop-time-entry{min-width:52px;padding:3px 1px}
+  .stop-time-entry>small:first-child{font-size:10px}
+  .stop-time-entry strong{font-size:17px;line-height:1.2}
+  .stop-time-entry .planned-time{font-size:9px}
+  .stop-time-entry .delay-value,.stop-time-entry .on-time-value{font-size:11px;padding:4px 7px}
+  .stop-role{display:none}
+  .journey-data-note{font-size:11px}
+}
+@media(max-width:380px){
+  .stop-row{grid-template-columns:10px minmax(0,1fr) auto;gap:6px}
+  .stop-information strong{font-size:14px}
+  .stop-time-entry{min-width:48px}
+  .stop-time-entry strong{font-size:16px}
+}
