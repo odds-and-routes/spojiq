@@ -477,3 +477,6 @@ body{background:#f1f8f6;color:#203b4b}
   .recent-places-list{grid-template-columns:1fr}
   .vehicle-map{min-height:350px}
 }
+
+.vehicle-heading-links{display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap}
+@media(max-width:640px){.vehicle-heading-links{display:grid;grid-template-columns:1fr 1fr;width:100%}.vehicle-heading-links .vehicle-source-link{text-align:center;white-space:normal}}
