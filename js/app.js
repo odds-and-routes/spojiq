@@ -13,7 +13,18 @@
     results: [],
     lastParams: null,
     expanded: new Set(),
-    scheduleStatus: null
+    scheduleStatus: null,
+    cancelledCount: 0,
+    lastSearch: null,
+    lastRawData: null,
+    lastBroadened: false,
+    lastUpdatedAt: null,
+    lastRefreshError: null,
+    refreshController: null,
+    refreshTimer: null,
+    refreshing: false,
+    timeTouched: false,
+    lastAutoTimeValue: ''
   };
 
   const PHOTON_URL = 'https://photon.komoot.io/api/';
@@ -46,6 +57,26 @@
     const now = new Date();
     now.setMinutes(Math.ceil((now.getMinutes() + 2) / 5) * 5, 0, 0);
     return localDateTimeValue(now);
+  }
+
+  function updateSuggestedTime(force = false) {
+    const input = $('dateTime');
+    if (!input) return;
+    if (force || (!state.timeTouched && (!state.lastAutoTimeValue || input.value === state.lastAutoTimeValue))) {
+      input.value = defaultDateTime();
+      state.lastAutoTimeValue = input.value;
+    }
+    input.min = localDateTimeValue(new Date());
+    const hint = $('timeHint');
+    if (hint) hint.textContent = state.timeTouched
+      ? 'Vlastní čas – automaticky ho nepřepisuji.'
+      : 'Výchozí čas se průběžně posouvá podle aktuálního času.';
+  }
+
+  function resetToCurrentTime() {
+    state.timeTouched = false;
+    updateSuggestedTime(true);
+    showToast('Čas odjezdu nastaven na nejbližší možný spoj.');
   }
 
   function showToast(message, type = '') {
@@ -500,7 +531,7 @@
     const input = $('dateTime').value;
     const localDate = new Date(input);
     if (!input || Number.isNaN(localDate.getTime())) throw new Error('Vyber platné datum a čas.');
-    if (localDate.getTime() < Date.now() - 60000) throw new Error('Zadaný čas už uplynul. Vyber prosím budoucí čas.');
+    if (localDate.getTime() < Date.now() - 60000) throw new Error('Vybraný čas už uplynul. Stiskni „Teď“ pro nejbližší odjezd, nebo vyber jiný čas.');
     return {
       time: localDate.toISOString(),
       arriveBy: $('timeMode').value === 'arrive',
@@ -516,9 +547,9 @@
     event.preventDefault();
     if (!state.places.from || !state.places.to) {
       const missing = !state.places.from ? 'from' : 'to';
-      $(`${missing}Input`).classList.add('invalid');
-      showToast(`Vyber ${missing === 'from' ? 'výchozí' : 'cílové'} město nebo obec z našeptávače.`, 'error');
-      $(`${missing}Input`).focus();
+      $(missing + 'Input').classList.add('invalid');
+      showToast('Vyber ' + (missing === 'from' ? 'výchozí' : 'cílové') + ' město nebo obec z našeptávače.', 'error');
+      $(missing + 'Input').focus();
       return;
     }
     if (Math.abs(state.places.from.lat - state.places.to.lat) < 0.00001 && Math.abs(state.places.from.lon - state.places.to.lon) < 0.00001) {
@@ -526,23 +557,28 @@
     }
     let opts;
     try { opts = makeRequestOptions(); } catch (error) { showToast(error.message, 'error'); return; }
+    stopLiveRefresh();
+    if (state.refreshController) state.refreshController.abort();
     if (state.planController) state.planController.abort();
+    state.lastSearch = null;
+    state.lastRawData = null;
+    state.lastRefreshError = null;
+    state.cancelledCount = 0;
     const controller = new AbortController();
     state.planController = controller;
     const timeout = setTimeout(() => controller.abort(new Error('timeout')), 50000);
     $('searchButton').disabled = true;
     $('searchButton').querySelector('span:last-child').textContent = 'Vyhledávám…';
     $('resultsTitle').textContent = 'Hledám nejlepší možnosti…';
-    $('resultsSubtitle').textContent = `${state.places.from.name} → ${state.places.to.name}`;
+    $('resultsSubtitle').textContent = state.places.from.name + ' → ' + state.places.to.name;
     $('resultMeta').textContent = 'Dotaz na plánovač Transitous';
     $('resultsNotice').hidden = true;
-    $('resultsList').innerHTML = `<div class="empty-state"><div class="empty-illustration">◌</div><h3>Prohledávám spojení</h3><p>Ověřuji odjezdy, návaznosti a dostupná živá data. Může to chvíli trvat.</p></div>`;
+    $('resultsList').innerHTML = '<div class="empty-state"><div class="empty-illustration">◌</div><h3>Prohledávám spojení</h3><p>Ověřuji odjezdy, návaznosti a dostupná živá data.</p></div>';
     setApiStatus('Vyhledávám', true);
     try {
       let data = await requestPlan(state.places.from, state.places.to, opts, controller.signal);
       let usedFallback = false;
       if (!data.itineraries.length) {
-        // Controlled second pass: widen radius and time window once, without an unbounded retry loop.
         const fallbackOpts = {
           ...opts,
           radius: Math.min(3500, Math.max(opts.radius * 2, 2500)),
@@ -553,10 +589,23 @@
         data = await requestPlan(state.places.from, state.places.to, fallbackOpts, controller.signal);
         usedFallback = true;
       }
+      const rawItineraries = Array.isArray(data.itineraries) ? data.itineraries : [];
+      const usable = rawItineraries.filter(item => !Core.assessItinerary(item, opts.minTransferTime).cancelled);
+      state.cancelledCount = rawItineraries.length - usable.length;
       state.lastParams = opts;
-      state.results = Core.sortItineraries(data.itineraries || [], $('avoidRisk').checked ? 'reliable' : $('sortBy').value, opts.minTransferTime);
+      state.lastSearch = {
+        from: { ...state.places.from },
+        to: { ...state.places.to },
+        opts: { ...opts }
+      };
+      state.lastRawData = data;
+      state.lastBroadened = usedFallback;
+      state.lastUpdatedAt = new Date();
+      state.lastRefreshError = null;
+      state.results = Core.sortItineraries(usable, $('avoidRisk').checked ? 'reliable' : $('sortBy').value, opts.minTransferTime);
       state.expanded.clear();
       renderResults(state.results, usedFallback, data);
+      startLiveRefresh();
       setApiStatus('Plánovač online', true);
     } catch (error) {
       if (error.name === 'AbortError') {
@@ -600,19 +649,21 @@
 
   function getDelaySummary(itinerary) {
     const assessment = Core.assessItinerary(itinerary, state.lastParams?.minTransferTime || 6);
-    if (assessment.cancelled) return '<span class="tag risk-bad">Zrušený úsek</span>';
     if (assessment.realtime) {
-      if (assessment.maxDelay !== null && assessment.maxDelay > 0) return `<span class="tag delay">Zpoždění až +${assessment.maxDelay} min</span>`;
-      return '<span class="tag live">Živá data</span>';
+      if (assessment.maxDelay !== null && assessment.maxDelay > 0) return '<span class="tag delay">Zpoždění až +' + assessment.maxDelay + ' min</span>';
+      if (assessment.maxDelay === 0) return '<span class="tag live">Živě · včas</span>';
+      return '<span class="tag live">Živá data · čas bez odchylky</span>';
     }
-    return '<span class="tag">Bez živých dat</span>';
+    return '<span class="tag">Pouze jízdní řád</span>';
   }
 
   function transferTag(assessment) {
     if (!assessment.trueTransfers.length) return '<span class="tag risk-good">Bez přestupu</span>';
     if (assessment.tight) return `<span class="tag risk-bad">${assessment.tight} napjatý přestup</span>`;
-    if (assessment.medium) return `<span class="tag risk-warn">${assessment.medium} kratší rezerva</span>`;
-    return '<span class="tag risk-good">Rezervy vycházejí</span>';
+    if (assessment.medium) return '<span class="tag risk-warn">' + assessment.medium + ' kratší rezerva</span>';
+    const longWaits = assessment.transfers.filter(item => !item.interline && item.longWait).length;
+    if (longWaits) return '<span class="tag risk-warn">' + longWaits + ' dlouhé čekání</span>';
+    return '<span class="tag risk-good">Přestupy zvládnutelné</span>';
   }
 
   function stopTimeFor(stop, leg, isFirst) {
@@ -621,23 +672,115 @@
     const reason = isFirst ? stop.departureTimestampReason : stop.arrivalTimestampReason;
     const delay = Core.delayMinutes(stop, isFirst ? 'departure' : 'arrival');
     let suffix = '';
-    if (delay !== null && delay > 0) suffix = ` <small>+${delay} min</small>`;
+    if (delay !== null && delay > 0) suffix = ' <small>+' + delay + ' min</small>';
+    else if (delay !== null && delay < 0) suffix = ' <small>o ' + Math.abs(delay) + ' min dříve</small>';
     else if (reason === 'OBSERVED') suffix = ' <small>skutečnost</small>';
     return `${Core.formatTime(value)}${suffix}`;
   }
 
-  function renderLegSummary(leg) {
+  function placeCoordinates(place) {
+    if (!place) return null;
+    const candidates = [
+      [place.lat, place.lon ?? place.lng],
+      [place.latitude, place.longitude],
+      [place.stopLat, place.stopLon],
+      [place.coordinate?.lat, place.coordinate?.lon ?? place.coordinate?.lng],
+      [place.location?.lat, place.location?.lon ?? place.location?.lng]
+    ];
+    for (const pair of candidates) {
+      const lat = Number(pair[0]), lon = Number(pair[1]);
+      if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon };
+    }
+    return null;
+  }
+
+  function distanceBetween(a, b) {
+    if (!a || !b) return Infinity;
+    const rad = value => value * Math.PI / 180;
+    const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+    return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+
+  function formatDistance(meters) {
+    const value = Number(meters);
+    if (!Number.isFinite(value) || value <= 0) return '';
+    return value >= 1000 ? (value / 1000).toLocaleString('cs-CZ', { maximumFractionDigits: 1 }) + ' km' : Math.round(value) + ' m';
+  }
+
+  function openWalkNavigation(button) {
+    const plannedFrom = button.dataset.walkFromLat && button.dataset.walkFromLon
+      ? { lat: Number(button.dataset.walkFromLat), lon: Number(button.dataset.walkFromLon) } : null;
+    const destination = button.dataset.walkToLat && button.dataset.walkToLon
+      ? { lat: Number(button.dataset.walkToLat), lon: Number(button.dataset.walkToLon) } : null;
+    if (!destination) {
+      showToast('V datech chybí souřadnice cíle pěšího úseku.', 'error');
+      return;
+    }
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) {
+      showToast('Pro otevření navigace povol nové okno nebo kartu.', 'error');
+      return;
+    }
+    const openRoute = origin => {
+      const url = 'https://www.google.com/maps/dir/?api=1&origin=' +
+        encodeURIComponent(origin.lat + ',' + origin.lon) + '&destination=' +
+        encodeURIComponent(destination.lat + ',' + destination.lon) +
+        '&travelmode=walking&dir_action=navigate';
+      tab.location.href = url;
+    };
+    if (!navigator.geolocation) {
+      if (plannedFrom) openRoute(plannedFrom);
+      else { tab.close(); showToast('Tento prohlížeč neposkytuje GPS polohu.', 'error'); }
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'Zjišťuji GPS…';
+    navigator.geolocation.getCurrentPosition(position => {
+      const current = { lat: position.coords.latitude, lon: position.coords.longitude };
+      const origin = plannedFrom && distanceBetween(current, plannedFrom) <= 1200 ? current : (plannedFrom || current);
+      openRoute(origin);
+      button.disabled = false;
+      button.textContent = '⌖ Navigovat s GPS';
+    }, () => {
+      if (plannedFrom) {
+        openRoute(plannedFrom);
+        showToast('Přesnou GPS se nepodařilo získat. Otevírám trasu mezi zastávkami.');
+      } else {
+        tab.close();
+        showToast('Povol GPS v telefonu a zkus navigaci znovu.', 'error');
+      }
+      button.disabled = false;
+      button.textContent = '⌖ Navigovat s GPS';
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
+  }
+
+  function renderLegSummary(leg, index) {
     const [icon, modeName] = Core.modeMeta(leg.mode);
     if (!Core.isTransitLeg(leg)) {
-      if (['WALK', 'FOOT', 'TRANSFER'].includes(String(leg.mode || '').toUpperCase())) {
-        return `<div class="leg-summary"><span class="leg-icon">🚶</span><span class="leg-route">Pěší přesun · ${esc(Core.durationLabel(leg.duration))}</span><span class="leg-agency">${esc(Core.placeName(leg.from))} → ${esc(Core.placeName(leg.to))}</span></div>`;
+      if (['WALK', 'FOOT', 'TRANSFER', 'STREET'].includes(String(leg.mode || '').toUpperCase())) {
+        const from = placeCoordinates(leg.from);
+        const to = placeCoordinates(leg.to);
+        const distance = formatDistance(leg.distanceMeters ?? leg.distance);
+        const detail = esc(Core.placeName(leg.from)) + ' → ' + esc(Core.placeName(leg.to));
+        const nav = to
+          ? '<button type="button" class="walk-nav-button" data-walk-nav="' + index +
+            '" data-walk-to-lat="' + to.lat.toFixed(6) + '" data-walk-to-lon="' + to.lon.toFixed(6) +
+            '"' + (from ? ' data-walk-from-lat="' + from.lat.toFixed(6) + '" data-walk-from-lon="' + from.lon.toFixed(6) + '"' : '') +
+            '>⌖ Navigovat s GPS</button>'
+          : '<span class="walk-nav-missing">Souřadnice pěší trasy nejsou dostupné</span>';
+        return '<div class="leg-summary walk-leg-summary"><span class="leg-icon">🚶</span><span class="leg-route">Pěší přesun · ' +
+          esc(Core.durationLabel(leg.duration)) + (distance ? ' · ' + esc(distance) : '') +
+          '</span><span class="leg-agency">' + detail + '</span>' + nav + '</div>';
       }
       return '';
     }
     const route = leg.routeShortName || leg.displayName || leg.tripShortName || modeName;
     const agency = leg.agencyName || 'Dopravce neuveden';
     const headsign = leg.headsign || leg.to?.name || '';
-    return `<div class="leg-summary"><span class="leg-icon">${icon}</span><span class="leg-route">${esc(route)} · ${esc(modeName)}</span><span class="leg-agency">${esc(agency)}</span><span class="leg-direction">${esc(headsign)}</span></div>`;
+    return '<div class="leg-summary"><span class="leg-icon">' + icon + '</span><span class="leg-route">' +
+      esc(route) + ' · ' + esc(modeName) + '</span><span class="leg-agency">' + esc(agency) +
+      '</span><span class="leg-direction">' + esc(headsign) + '</span></div>';
   }
 
   function renderMainStops(legs) {
@@ -658,8 +801,11 @@
       if (transfer.interline) return `<div class="interline-note">↪ Pokračuješ stejným vozidlem – zůstaň uvnitř, nejde o přestup.</div>`;
       const mins = transfer.bufferMinutes;
       if (mins === null) return `<div class="transfer-note">Přestup: ${esc(transfer.at)} · časovou rezervu nelze z údajů přesně určit.</div>`;
-      const stateLabel = transfer.level === 'tight' ? 'napjatá rezerva' : transfer.level === 'medium' ? 'kratší rezerva' : 'pohodlná rezerva';
-      return `<div class="transfer-note">⇄ Přestup ${esc(transfer.at)} · přibližně ${mins} min čisté rezervy${transfer.walkMinutes ? ` (pěší přesun ${transfer.walkMinutes} min)` : ''} · ${stateLabel}.</div>`;
+      const waiting = transfer.gapMinutes === null ? 'celkový čas mezi spoji nelze určit' : transfer.gapMinutes + ' min mezi příjezdem a odjezdem';
+      const walking = transfer.walkMinutes ? 'pěší přesun ' + transfer.walkMinutes + ' min' + (transfer.walkDistanceMeters ? ' (' + formatDistance(transfer.walkDistanceMeters) + ')' : '') : 'bez započtené pěší cesty';
+      const reserve = mins < 0 ? 'přesun je o ' + Math.abs(mins) + ' min delší než dostupný čas' : mins + ' min zbývá po pěším přesunu';
+      const status = transfer.level === 'tight' ? 'Napjatý přestup – může být rizikový.' : transfer.level === 'medium' ? 'Krátká rezerva – přestup může být těsný.' : transfer.longWait ? 'Dlouhé čekání – ověř si, zda chceš tak dlouhou pauzu.' : 'Rezerva na přestup vychází.';
+      return '<div class="transfer-note ' + (transfer.level === 'tight' ? 'transfer-risk' : transfer.longWait ? 'transfer-long-wait' : '') + '"><strong>⇄ Přestup: ' + esc(transfer.at) + '</strong><span>' + esc(waiting) + ' · ' + esc(walking) + ' · ' + esc(reserve) + '. ' + esc(status) + '</span></div>';
     }).join('');
   }
 
@@ -709,7 +855,7 @@
     const liveTag = getDelaySummary(itinerary);
     const duration = formatItineraryDuration(itinerary);
     const detail = legs.map((leg, i) => renderLegDetail(leg, i, legs.length)).join('');
-    const summaries = legs.map(renderLegSummary).join('');
+    const summaries = legs.map((leg, legIndex) => renderLegSummary(leg, legIndex)).join('');
     const saveButton = hasRealtimeObservation(itinerary) ? `<button type="button" class="text-button" data-save-delay="${index}">＋ Uložit pozorování</button>` : '';
     return `<article class="journey-card" data-itinerary="${index}">
       <div class="journey-top">
@@ -730,23 +876,131 @@
     </article>`;
   }
 
+  function passesTransportFilters(itinerary) {
+    const enabled = {
+      train: $('filterTrain').checked,
+      bus: $('filterBus').checked,
+      city: $('filterCity').checked
+    };
+    const categories = [...new Set((itinerary.legs || [])
+      .filter(Core.isTransitLeg)
+      .map(leg => Core.transportCategory(leg.mode)))];
+    return categories.length > 0 && categories.every(category => enabled[category]);
+  }
+
   function renderResults(items, broadened, rawData) {
-    const resultHeading = items.length === 1 ? '1 nalezené spojení' : items.length >= 2 && items.length <= 4 ? `${items.length} možnosti spojení` : `${items.length} možností spojení`;
-    $('resultsTitle').textContent = items.length ? resultHeading : 'Žádné vhodné spojení';
-    $('resultsSubtitle').textContent = `${state.places.from.name} → ${state.places.to.name} · ${new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium' }).format(new Date($('dateTime').value))}`;
-    $('resultMeta').textContent = items.length ? `${rawData.debugOutput ? 'Plánovací engine' : 'Transitous'} · živý režim` : 'Zkus změnit čas nebo okruh docházky';
-    if (broadened && items.length) {
+    const indexed = items.map((item, index) => ({ item, index }));
+    const visible = indexed.filter(entry => passesTransportFilters(entry.item));
+    const count = visible.length;
+    $('resultsTitle').textContent = count + (count === 1 ? ' spojení' : ' spojení');
+    const displayTime = state.lastSearch?.opts?.time ? new Date(state.lastSearch.opts.time) : new Date($('dateTime').value);
+    const dateLabel = Number.isNaN(displayTime.getTime()) ? '' : new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium' }).format(displayTime);
+    $('resultsSubtitle').textContent = (state.lastSearch?.from?.name || state.places.from?.name || '') + ' → ' +
+      (state.lastSearch?.to?.name || state.places.to?.name || '') + (dateLabel ? ' · ' + dateLabel : '');
+    const liveCount = items.filter(item => Core.assessItinerary(item, state.lastParams?.minTransferTime || 6).realtime).length;
+    const refreshed = state.lastUpdatedAt
+      ? new Intl.DateTimeFormat('cs-CZ', { hour: '2-digit', minute: '2-digit' }).format(state.lastUpdatedAt)
+      : '';
+    $('resultMeta').textContent = liveCount
+      ? 'Živá data u ' + liveCount + ' z ' + items.length + ' spojení' + (refreshed ? ' · kontrola ' + refreshed : '')
+      : 'Jízdní řád · živé zpoždění zdroj neposkytl' + (refreshed ? ' · kontrola ' + refreshed : '');
+    $('liveUpdateStatus').textContent = state.refreshing
+      ? 'Obnovuji dostupná živá data…'
+      : liveCount
+        ? 'Živé údaje u ' + liveCount + ' z ' + items.length + ' možností. Obnova probíhá po 3 minutách.'
+        : 'Zpoždění se zobrazí jen tehdy, když je dopravní zdroj skutečně poskytuje.';
+    $('refreshLiveButton').disabled = !state.lastSearch || state.refreshing;
+    $('refreshLiveButton').textContent = state.refreshing ? 'Obnovuji…' : '↻ Obnovit zpoždění';
+
+    const notices = [];
+    if (state.cancelledCount) notices.push('Skryl jsem ' + state.cancelledCount + ' spojení se zrušeným úsekem. Nezobrazují se jako použitelné možnosti.');
+    if (broadened && items.length) notices.push('První hledání nic nenašlo, proto jsem jednou rozšířil časové okno a okruh zastávek. Limit přestupů i minimální rezervu jsem zachoval.');
+    if (state.lastRefreshError) notices.push('Živé údaje se nepodařilo obnovit: ' + state.lastRefreshError + '. Zobrazené výsledky jsou poslední úspěšně načtené.');
+    if (!items.length && !state.cancelledCount) notices.push('Plánovač v tomto časovém okně nenašel veřejnou dopravu. Zkontroluj datum nebo zkus jiný čas a větší okruh docházky.');
+    if (!items.length && state.cancelledCount) notices.push('Plánovač vrátil pouze spojení se zrušeným úsekem. Žádné z nich proto nenabízím jako použitelnou cestu.');
+    if (notices.length) {
       $('resultsNotice').className = 'notice warning';
-      $('resultsNotice').textContent = 'Při prvním hledání se nenašla cesta. Automaticky jsem jednou rozšířil časové okno a okruh okolních zastávek; nastavený limit přestupů a minimální rezervu jsem zachoval.';
+      $('resultsNotice').textContent = notices.join(' ');
       $('resultsNotice').hidden = false;
-    } else if (!items.length) {
-      $('resultsNotice').className = 'notice';
-      $('resultsNotice').textContent = 'Plánovač v tomto časovém okně nenašel veřejnou dopravu. Zkontroluj datum, zkus větší okruh docházky nebo jiný čas. Výsledek nemusí znamenat, že mezi obcemi žádné spojení neexistuje.';
-      $('resultsNotice').hidden = false;
-      $('resultsList').innerHTML = `<div class="empty-state"><div class="empty-illustration">⌕</div><h3>Nenašel jsem vhodné spojení</h3><p>Zkus pozdější nebo dřívější čas, větší okruh docházky nebo více povolených přestupů. Menší obce mohou být obslouženy jen v některých časech.</p></div>`;
+    } else {
+      $('resultsNotice').hidden = true;
+    }
+
+    if (!items.length) {
+      $('resultsTitle').textContent = 'Žádné použitelné spojení';
+      $('resultsList').innerHTML = '<div class="empty-state"><div class="empty-illustration">⌕</div><h3>' +
+        (state.cancelledCount ? 'Nalezené spoje jsou zrušené' : 'Nenašel jsem vhodné spojení') +
+        '</h3><p>' + (state.cancelledCount
+          ? 'Zrušené úseky jsem vyřadil. Zkus jiný čas nebo pozdější odjezd.'
+          : 'Zkus pozdější nebo dřívější čas, větší okruh docházky nebo více povolených přestupů.') +
+        '</p></div>';
       return;
-    } else $('resultsNotice').hidden = true;
-    $('resultsList').innerHTML = items.map(renderJourneyCard).join('');
+    }
+    if (!visible.length) {
+      $('resultsTitle').textContent = 'Filtrům neodpovídá žádné spojení';
+      $('resultsNotice').className = 'notice';
+      $('resultsNotice').textContent = 'Změň kombinaci filtrů dopravy. Smíšená cesta se zobrazí pouze tehdy, když jsou povolené všechny její druhy dopravy.';
+      $('resultsNotice').hidden = false;
+      $('resultsList').innerHTML = '<div class="empty-state"><div class="empty-illustration">⇄</div><h3>Uprav filtr dopravy</h3><p>Zapni vlak, autobus nebo MHD podle toho, jak chceš cestovat.</p></div>';
+      return;
+    }
+    $('resultsList').innerHTML = visible.map(entry => renderJourneyCard(entry.item, entry.index)).join('');
+  }
+
+  function stopLiveRefresh() {
+    if (state.refreshTimer) clearInterval(state.refreshTimer);
+    state.refreshTimer = null;
+  }
+
+  function startLiveRefresh() {
+    stopLiveRefresh();
+    state.refreshTimer = setInterval(() => {
+      if (document.visibilityState === 'visible' && state.lastSearch && !state.refreshing) refreshLiveData(false);
+    }, 180000);
+  }
+
+  async function refreshLiveData(manual = true) {
+    if (!state.lastSearch || state.refreshing) return;
+    const controller = new AbortController();
+    state.refreshController = controller;
+    state.refreshing = true;
+    const timeout = setTimeout(() => controller.abort(), 25000);
+    const button = $('refreshLiveButton');
+    if (button) { button.disabled = true; button.textContent = 'Obnovuji…'; }
+    $('liveUpdateStatus').textContent = 'Ověřuji aktuální zpoždění u dopravního zdroje…';
+    try {
+      const query = state.lastSearch;
+      const data = await requestPlan(query.from, query.to, query.opts, controller.signal);
+      if (controller.signal.aborted) return;
+      const rawItineraries = Array.isArray(data.itineraries) ? data.itineraries : [];
+      if (!rawItineraries.length && state.results.length) throw new Error('zdroj nevrátil žádné potvrzené možnosti');
+      const usable = rawItineraries.filter(item => !Core.assessItinerary(item, query.opts.minTransferTime).cancelled);
+      state.cancelledCount = rawItineraries.length - usable.length;
+      state.results = Core.sortItineraries(usable, $('avoidRisk').checked ? 'reliable' : $('sortBy').value, query.opts.minTransferTime);
+      state.lastRawData = data;
+      state.lastUpdatedAt = new Date();
+      state.lastRefreshError = null;
+      state.expanded.clear();
+      renderResults(state.results, state.lastBroadened, data);
+      if (manual) showToast('Spojení i dostupná živá zpoždění byla obnovena.');
+    } catch (error) {
+      state.lastRefreshError = error.name === 'AbortError' ? 'vypršel čas aktualizace' : (error.message || 'zdroj neodpovídá');
+      renderResults(state.results, state.lastBroadened, state.lastRawData || {});
+      if (manual) showToast('Aktualizace se nepodařila. Ponechávám poslední načtené výsledky.', 'error');
+    } finally {
+      clearTimeout(timeout);
+      state.refreshing = false;
+      state.refreshController = null;
+      if (button) {
+        button.disabled = !state.lastSearch;
+        button.textContent = '↻ Obnovit zpoždění';
+      }
+      if (state.lastUpdatedAt && !state.lastRefreshError) {
+        $('liveUpdateStatus').textContent = 'Poslední úspěšná kontrola v ' +
+          new Intl.DateTimeFormat('cs-CZ', { hour: '2-digit', minute: '2-digit' }).format(state.lastUpdatedAt) +
+          '. Další automatická kontrola za 3 minuty.';
+      }
+    }
   }
 
   function getHistory() {
@@ -829,17 +1083,19 @@
 
   function wireResultsActions() {
     $('resultsList').addEventListener('click', event => {
+      const walkButton = event.target.closest('[data-walk-nav]');
+      if (walkButton) { openWalkNavigation(walkButton); return; }
       const detailButton = event.target.closest('[data-toggle-detail]');
       if (detailButton) {
         const index = Number(detailButton.dataset.toggleDetail);
         if (state.expanded.has(index)) state.expanded.delete(index); else state.expanded.add(index);
-        renderResults(state.results, false, {});
+        renderResults(state.results, state.lastBroadened, state.lastRawData || {});
         return;
       }
       const saveButton = event.target.closest('[data-save-delay]');
       if (saveButton) { saveObservation(Number(saveButton.dataset.saveDelay)); return; }
       const icsButton = event.target.closest('[data-export-ics]');
-      if (icsButton) { exportCalendar(Number(icsButton.dataset.exportIcs)); }
+      if (icsButton) exportCalendar(Number(icsButton.dataset.exportIcs));
     });
   }
 
@@ -881,7 +1137,13 @@
   }
 
   function init() {
-    $('dateTime').value = defaultDateTime();
+    updateSuggestedTime(true);
+    $('dateTime').addEventListener('input', () => {
+      state.timeTouched = true;
+      updateSuggestedTime(false);
+    });
+    $('setCurrentTimeButton').addEventListener('click', resetToCurrentTime);
+    setInterval(() => updateSuggestedTime(false), 30000);
     wireAutocomplete('from');
     wireAutocomplete('to');
     $('swapButton').addEventListener('click', swapPlaces);
@@ -894,6 +1156,16 @@
     };
     $('sortBy').addEventListener('change', reorderResults);
     $('avoidRisk').addEventListener('change', reorderResults);
+    ['filterTrain', 'filterBus', 'filterCity'].forEach(id => {
+      $(id).addEventListener('change', () => {
+        if (state.lastSearch) renderResults(state.results, state.lastBroadened, state.lastRawData || {});
+      });
+    });
+    $('refreshLiveButton').addEventListener('click', () => refreshLiveData(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.lastSearch && state.lastUpdatedAt &&
+          Date.now() - state.lastUpdatedAt.getTime() > 180000) refreshLiveData(false);
+    });
     $('exportHistory').addEventListener('click', exportHistoryCsv);
     wireResultsActions();
     renderHistory();
