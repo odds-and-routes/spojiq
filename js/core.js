@@ -7,20 +7,20 @@
 
   const WALK_MODES = new Set(['WALK', 'FOOT', 'BIKE', 'CAR', 'BICYCLE', 'HGV', 'BIKE_SHARING', 'SCOOTER']);
   const MODE_INFO = {
-    BUS: ['🚌', 'Autobus'],
-    COACH: ['🚌', 'Dálkový autobus'],
-    TRAM: ['🚊', 'Tramvaj'],
-    SUBWAY: ['🚇', 'Metro'],
-    SUBURBAN: ['🚆', 'Příměstský vlak'],
-    RAIL: ['🚆', 'Vlak'],
-    REGIONAL_FAST_RAIL: ['🚄', 'Rychlý regionální vlak'],
-    FERRY: ['⛴️', 'Loď'],
-    TROLLEYBUS: ['🚎', 'Trolejbus'],
-    AERIAL_LIFT: ['🚠', 'Lanovka'],
-    WALK: ['🚶', 'Pěšky'],
-    FOOT: ['🚶', 'Pěšky'],
-    BIKE: ['🚲', 'Kolo'],
-    CAR: ['🚗', 'Auto']
+    BUS: ['BUS', 'Autobus'],
+    COACH: ['COACH', 'Dálkový autobus'],
+    TRAM: ['TRAM', 'Tramvaj'],
+    SUBWAY: ['METRO', 'Metro'],
+    SUBURBAN: ['VLAK', 'Příměstský vlak'],
+    RAIL: ['VLAK', 'Vlak'],
+    REGIONAL_FAST_RAIL: ['VLAK', 'Rychlý regionální vlak'],
+    FERRY: ['LOĎ', 'Loď'],
+    TROLLEYBUS: ['TROLEJBUS', 'Trolejbus'],
+    AERIAL_LIFT: ['LANOVKA', 'Lanovka'],
+    WALK: ['PĚŠKY', 'Pěšky'],
+    FOOT: ['PĚŠKY', 'Pěšky'],
+    BIKE: ['KOLO', 'Kolo'],
+    CAR: ['AUTO', 'Auto']
   };
 
   function asDate(value) {
@@ -239,9 +239,18 @@
     return list;
   }
 
+  function placeParameter(place) {
+    if (!place || typeof place !== 'object') return '';
+    if (place.stopId) return String(place.stopId);
+    const lat = Number(place.lat), lon = Number(place.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return '';
+    const hasLevel = place.level !== null && place.level !== undefined && place.level !== '' && Number.isFinite(Number(place.level));
+    return hasLevel ? `${lat},${lon},${Number(place.level)}` : `${lat},${lon}`;
+  }
+
   function formatPlatform(place) {
     if (!place) return '';
-    const platform = place.track || place.scheduledTrack;
+    const platform = place.track || place.scheduledTrack || place.platform || place.platformCode;
     return platform ? `Nástupiště ${platform}` : '';
   }
 
@@ -260,7 +269,7 @@
     asDate, minutesBetween, formatTime, formatDateTime, durationLabel, modeMeta,
     isTransitLeg, placeName, actualOrScheduled, delayMinutes, delayText,
     timestampReasonText, getStopsForLeg, analyzeTransfers, itineraryTimes,
-    isCancelledRecord, transportCategory, assessItinerary, sortItineraries,
+    placeParameter, isCancelledRecord, transportCategory, assessItinerary, sortItineraries,
     formatPlatform, placeLiveStatus
   };
 });
