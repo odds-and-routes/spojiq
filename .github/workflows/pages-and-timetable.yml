@@ -209,7 +209,7 @@ jobs:
               --target main \
               --title "Spojiq 1.6.0 – sezónní kabát a pohyb na trase" \
               --latest \
-              --notes "Výrazně větší a čitelnější písmo na počítači i mobilu. Našeptávač nyní využívá šířku vstupního pole a slučuje opakované výsledky stejného místa. Animované vektorové ilustrace vlaku, autobusu, tramvaje a pěšího úseku. Čtyři automatická sezónní témata s jemným podzimním listím, zimním sněžením, jarními květy a letními světelnými odlesky. Odstraněno zadávání Golemio API klíče i odkazy na IDOS; místo toho jsou k dispozici oficiální přehledy IREDO a PID bez registrace."
+              --notes "Výrazně větší a čitelnější písmo na počítači i mobilu. Našeptávač nyní využívá šířku vstupního pole a slučuje opakované výsledky stejného místa. Animované vektorové ilustrace vlaku, autobusu, tramvaje a pěšího úseku. Čtyři automatická sezónní témata s jemným podzimním listím, zimním sněžením, jarními květy a letními světelnými odlesky. Odstraněn formulář pro API klíč; místo toho jsou k dispozici oficiální přehledy IREDO a PID bez registrace."
           fi
 
 
