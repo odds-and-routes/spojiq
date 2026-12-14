@@ -134,10 +134,19 @@
       const start = next.startTime || (next.from && (next.from.departure || next.from.scheduledDeparture));
       const gap = minutesBetween(end, start);
       let walk = 0;
+      let walkDistanceMeters = 0;
+      let hasWalkDistance = false;
       for (let j = previousIndex + 1; j < nextIndex; j++) {
         const leg = arr[j];
         const mode = String(leg.mode || '').toUpperCase();
-        if (mode === 'WALK' || mode === 'FOOT' || mode === 'TRANSFER') walk += Math.max(0, Math.round((Number(leg.duration) || 0) / 60));
+        if (mode === 'WALK' || mode === 'FOOT' || mode === 'TRANSFER') {
+          walk += Math.max(0, Math.round((Number(leg.duration) || 0) / 60));
+          const distance = Number(leg.distanceMeters ?? leg.distance);
+          if (Number.isFinite(distance) && distance > 0) {
+            walkDistanceMeters += distance;
+            hasWalkDistance = true;
+          }
+        }
       }
       const buffer = gap === null ? null : Math.max(-999, gap - walk);
       let level = 'unknown';
@@ -154,8 +163,10 @@
         nextIndex,
         gapMinutes: gap,
         walkMinutes: walk,
+        walkDistanceMeters: hasWalkDistance ? walkDistanceMeters : null,
         bufferMinutes: buffer,
         minTransferMinutes,
+        longWait: gap !== null && gap > 30,
         level,
         at: placeName(previous.to) === placeName(next.from) ? placeName(previous.to) : `${placeName(previous.to)} → ${placeName(next.from)}`
       });
@@ -173,13 +184,32 @@
     };
   }
 
+  function isCancelledRecord(value) {
+    if (!value || typeof value !== 'object') return false;
+    const status = String(value.status || value.tripStatus || value.alert?.effect || '').toUpperCase();
+    return value.cancelled === true ||
+      value.isCancelled === true ||
+      value.tripCancelled === true ||
+      ['CANCELLED', 'CANCELED', 'CANCELLED_TRIP', 'TRIP_CANCELLED', 'ZRUŠENO', 'ZRUSENO'].includes(status);
+  }
+
+  function transportCategory(modeOrLeg) {
+    const mode = String(typeof modeOrLeg === 'string' ? modeOrLeg : modeOrLeg?.mode || '').toUpperCase();
+    if (['RAIL', 'REGIONAL_RAIL', 'REGIONAL_FAST_RAIL', 'SUBURBAN', 'LONG_DISTANCE', 'HIGHSPEED_RAIL', 'FUNICULAR', 'AERIAL_LIFT', 'GONDOLA'].includes(mode)) return 'train';
+    if (['BUS', 'COACH', 'TROLLEYBUS'].includes(mode)) return 'bus';
+    return 'city';
+  }
+
   function assessItinerary(itinerary, minTransferMinutes = 6) {
     const legs = Array.isArray(itinerary && itinerary.legs) ? itinerary.legs : [];
     const transfers = analyzeTransfers(legs, minTransferMinutes);
     const trueTransfers = transfers.filter(t => !t.interline);
     const tight = trueTransfers.filter(t => t.level === 'tight').length;
     const medium = trueTransfers.filter(t => t.level === 'medium').length;
-    const cancelled = legs.some(l => l.cancelled || (l.from && l.from.cancelled) || (l.to && l.to.cancelled));
+    const cancelled = isCancelledRecord(itinerary) || legs.some(leg =>
+      isCancelledRecord(leg) || isCancelledRecord(leg.trip) ||
+      isCancelledRecord(leg.from) || isCancelledRecord(leg.to)
+    );
     const rtPlaces = legs.flatMap(l => [l.from, l.to, ...(l.intermediateStops || [])].filter(Boolean));
     const realtime = legs.some(leg => leg.realTime === true) || rtPlaces.some(p => p.arrivalTimestampReason === 'OBSERVED' || p.departureTimestampReason === 'OBSERVED' || p.arrivalTimestampReason === 'PREDICTED' || p.departureTimestampReason === 'PREDICTED' || p.arrivalTimestampReason === 'PROPAGATED' || p.departureTimestampReason === 'PROPAGATED');
     const delayValues = rtPlaces.flatMap(p => [delayMinutes(p, 'arrival'), delayMinutes(p, 'departure')]).filter(v => v !== null);
@@ -230,6 +260,7 @@
     asDate, minutesBetween, formatTime, formatDateTime, durationLabel, modeMeta,
     isTransitLeg, placeName, actualOrScheduled, delayMinutes, delayText,
     timestampReasonText, getStopsForLeg, analyzeTransfers, itineraryTimes,
-    assessItinerary, sortItineraries, formatPlatform, placeLiveStatus
+    isCancelledRecord, transportCategory, assessItinerary, sortItineraries,
+    formatPlatform, placeLiveStatus
   };
 });
