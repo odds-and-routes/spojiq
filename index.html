@@ -9,6 +9,7 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 </head>
 <body>
   <header class="site-header">
@@ -32,8 +33,8 @@
   <main class="container page">
     <section class="intro">
       <p class="eyebrow">VEŘEJNÁ DOPRAVA V ČESKÉ REPUBLICE</p>
-      <h1>Najdi cestu. <span>Uvidíš každý přestup i zastávku.</span></h1>
-      <p class="intro-copy">Vyhledej adresu, obec nebo konkrétní zastávku. Nebo určete polohu telefonu a naplánuj cestu od nejbližší vhodné zastávky.</p>
+      <h1>Kam se dnes vydáš? <span>Cestu ti poskládáme krok za krokem.</span></h1>
+      <p class="intro-copy">Zadej místo, vyber oblíbenou zastávku nebo klepni na „Moje poloha“. Ukážeme ti spojení i nejbližší zastávky kolem tebe.</p>
     </section>
 
     <section class="schedule-banner" id="scheduleBanner" aria-live="polite">
@@ -48,7 +49,7 @@
       <div class="panel-heading">
         <div>
           <p class="section-kicker">PLÁNOVÁNÍ CESTY</p>
-          <h2>Odkud a kam pojedeš?</h2>
+          <h2>Odkud vyrazíš a kam dojedeš?</h2>
           <p>Našeptávač rozlišuje zastávky, adresy a obce.</p>
         </div>
         <span class="coverage-label">Celá Česká republika</span>
@@ -64,6 +65,8 @@
               <button class="clear-place" type="button" data-clear="from" aria-label="Vymazat výchozí místo">Vymazat</button>
             </div>
             <div class="selected-place" id="fromSelected"></div>
+            <button type="button" class="nearby-trigger" id="fromNearbyButton" hidden>Najít zastávky poblíž</button>
+            <div class="nearby-stops" id="fromNearby" hidden></div>
             <div class="suggestions" id="fromSuggestions" role="listbox" aria-label="Návrhy výchozího místa" hidden></div>
           </div>
 
@@ -77,11 +80,21 @@
               <button class="clear-place" type="button" data-clear="to" aria-label="Vymazat cílové místo">Vymazat</button>
             </div>
             <div class="selected-place" id="toSelected"></div>
+            <button type="button" class="nearby-trigger" id="toNearbyButton" hidden>Najít zastávky poblíž</button>
+            <div class="nearby-stops" id="toNearby" hidden></div>
             <div class="suggestions" id="toSuggestions" role="listbox" aria-label="Návrhy cílového místa" hidden></div>
           </div>
         </div>
 
-        <p class="location-explainer">Výběr zastávky plánuje přímo od ní. Výběr adresy, obce nebo GPS polohy zahrne okolní zastávky a pěší přístup, pokud jsou pro dané místo dostupná mapová data.</p>
+        <section class="recent-places">
+          <div class="recent-places-heading">
+            <strong>Naposledy hledaná místa</strong>
+            <span>Klepnutím vložíš místo do právě aktivního pole.</span>
+          </div>
+          <div class="recent-places-list" id="recentPlaces"></div>
+        </section>
+
+        <p class="location-explainer">Když vybereš adresu nebo GPS, plánovač hledá zastávky v okolí a může započítat pěší přístup. Konkrétní zastávku můžeš vybrat přímo ze seznamu níže.</p>
 
         <div class="settings-grid">
           <div class="control-field time-control">
@@ -192,6 +205,51 @@
       </div>
     </section>
 
+    <section class="vehicle-map-panel" id="vehicleMapSection">
+      <div class="vehicle-map-heading">
+        <div>
+          <p class="section-kicker">ŽIVÁ DOPRAVA</p>
+          <h2>Kde právě jedou autobusy?</h2>
+          <p>Skutečné GPS polohy autobusů a regionálních autobusů PID. Mimo oblast PID se vozidla na této mapě nezobrazují.</p>
+        </div>
+        <a class="vehicle-source-link" href="https://pid.cz/o-systemu/opendata/" target="_blank" rel="noopener">Zdroj dat PID</a>
+      </div>
+
+      <form class="vehicle-key-form" id="vehicleKeyForm">
+        <div class="vehicle-key-copy">
+          <strong>Zapnout skutečné polohy vozidel</strong>
+          <span>Golemio vyžaduje bezplatný API klíč. Vložený klíč se uloží jen v tomto prohlížeči a posílá se přímo Golemiu.</span>
+        </div>
+        <div class="vehicle-key-controls">
+          <input id="vehicleApiKey" type="password" placeholder="Vlož Golemio API klíč" autocomplete="off" aria-label="Golemio API klíč">
+          <button type="submit" class="vehicle-key-save">Zapnout mapu</button>
+          <button type="button" id="clearVehicleKey" class="vehicle-key-clear">Odebrat klíč</button>
+          <a href="https://api.golemio.cz/api-keys" target="_blank" rel="noopener">Získat klíč zdarma</a>
+        </div>
+      </form>
+
+      <div class="vehicle-map-toolbar">
+        <div class="vehicle-map-status">
+          <span class="vehicle-status-dot"></span>
+          <span id="vehicleMapStatus">Pro zobrazení živých poloh vlož Golemio API klíč.</span>
+        </div>
+        <div class="vehicle-map-actions">
+          <input id="vehicleLineFilter" type="search" placeholder="Filtrovat linku" aria-label="Filtrovat autobusy podle linky">
+          <label class="vehicle-auto-toggle"><input id="vehicleAutoRefresh" type="checkbox" checked> Automaticky obnovit po 30 s</label>
+          <button type="button" id="refreshVehicleMap" class="vehicle-refresh-button">Obnovit mapu</button>
+        </div>
+      </div>
+
+      <div class="vehicle-map-count" id="vehicleMapCount">Zatím bez načtených vozidel</div>
+      <div id="vehicleMap" class="vehicle-map" role="application" aria-label="Mapa aktuálních poloh autobusů PID"></div>
+      <div class="vehicle-map-legend">
+        <span><i class="legend-dot on-time"></i> Včas / bez zpoždění</span>
+        <span><i class="legend-dot small-delay"></i> Menší zpoždění</span>
+        <span><i class="legend-dot big-delay"></i> Výraznější zpoždění</span>
+        <span class="vehicle-map-disclaimer">Poloha a čas odpovídají poslednímu hlášení vozidla.</span>
+      </div>
+    </section>
+
     <section class="history-panel" id="historyPanel">
       <div class="history-heading">
         <div>
@@ -221,6 +279,7 @@
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="js/core.js"></script>
   <script src="js/app.js"></script>
 </body>
