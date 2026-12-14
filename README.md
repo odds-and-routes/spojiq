@@ -47,7 +47,7 @@ IREDO je dostupné přímo přes oficiální živou tabuli. Veřejně dokumentov
 GitHub Actions kontrolují české jízdní řády každý den dopoledne a večer. Nový archiv se ověří a uloží do GitHub Releases.
 
 ## Vydání
-- **v1.6.0** – větší desktopové i mobilní písmo, deduplikace našeptávače, animace vozidel a chůze, čtyři automatická sezónní témata a odstranění API klíče i odkazů na IDOS
+- **v1.6.0** – větší desktopové i mobilní písmo, deduplikace našeptávače, animace vozidel a chůze, čtyři automatická sezónní témata a odstranění API klíče odkazů na klíče a externí srovnávače
 - **v1.4.0** – přívětivější mobilní GUI, blízké zastávky podle polohy, chytrá shoda názvů, poslední místa a mapa skutečných autobusů PID
 - **v1.3.0** – kompletní nové rozhraní, skutečné vyhledávání zastávek, GPS/adresní poloha a všechny mezilehlé zastávky
 - **v1.2.0** – zrušené spoje, pěší GPS navigace, živá obnova a filtry dopravy
