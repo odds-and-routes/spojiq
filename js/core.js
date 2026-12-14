@@ -48,6 +48,18 @@
     return new Intl.DateTimeFormat('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
   }
 
+  function departureCountdown(value, now = Date.now()) {
+    const departure = asDate(value), current = asDate(now);
+    if (!departure || !current) return null;
+    const minutes = Math.ceil((departure.getTime() - current.getTime()) / 60000);
+    if (!Number.isFinite(minutes) || minutes > 180 || minutes < -10) return null;
+    const label = minutes > 1 ? `za ${minutes} min`
+      : minutes === 1 ? 'za 1 min'
+      : minutes === 0 ? 'právě teď'
+      : `před ${Math.abs(minutes)} min`;
+    return { minutes, label, timestamp: departure.getTime() };
+  }
+
   function durationLabel(seconds) {
     const mins = Math.max(0, Math.round((Number(seconds) || 0) / 60));
     const h = Math.floor(mins / 60), m = mins % 60;
@@ -315,7 +327,7 @@
   }
 
   return {
-    asDate, minutesBetween, formatTime, formatDateTime, durationLabel, modeMeta,
+    asDate, minutesBetween, formatTime, formatDateTime, departureCountdown, durationLabel, modeMeta,
     isTransitLeg, placeName, actualOrScheduled, delayMinutes, delayText,
     timestampReasonText, getStopsForLeg, analyzeTransfers, itineraryTimes,
     placeMatchScore, distanceMeters, normalizeSearchText,
