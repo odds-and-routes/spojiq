@@ -837,7 +837,22 @@
       '>Otevřít pěší navigaci</button>':'<span class="walk-nav-missing">Trasa pěšky není v datech dostupná</span>';
     return '<section class="walk-segment"><div class="walk-segment-copy"><span class="segment-kicker">PĚŠÍ PŘESUN</span>'+
       '<strong>'+esc(Core.durationLabel(leg.duration))+(distance?' · '+esc(distance):'')+'</strong><span>'+
-      esc(Core.placeName(leg.from))+' → '+esc(Core.placeName(leg.to))+'</span></div>'+nav+'</section>';
+      esc(Core.placeName(leg.from))+' → '+esc(Core.placeName(leg.to))+'</span></div>'+
+      '<span class="walk-motion" aria-hidden="true"><svg viewBox="0 0 56 34"><ellipse cx="14" cy="8" rx="4" ry="7" transform="rotate(-24 14 8)"/><circle cx="9" cy="17" r="2.1"/><ellipse cx="38" cy="22" rx="4" ry="7" transform="rotate(22 38 22)"/><circle cx="43" cy="13" r="2.1"/></svg><i></i><i></i><i></i></span>'+nav+'</section>';
+  }
+
+  function renderVehicleMotion(mode) {
+    const key = String(mode || '').toUpperCase();
+    const isBus = ['BUS','COACH','TROLLEYBUS'].includes(key);
+    const isTram = ['TRAM','SUBWAY'].includes(key);
+    const kind = isBus ? 'bus' : isTram ? 'tram' : 'train';
+    const icon = isBus
+      ? '<svg viewBox="0 0 56 32" focusable="false"><rect x="5" y="4" width="46" height="21" rx="5"/><path d="M9 10h12v8H9zM25 10h12v8H25zM41 10h6v8h-6z"/><path d="M14 25l-4 4m30-4 4 4"/><circle cx="15" cy="25" r="3"/><circle cx="42" cy="25" r="3"/></svg>'
+      : isTram
+        ? '<svg viewBox="0 0 56 32" focusable="false"><path d="M17 3h22a7 7 0 0 1 7 7v14H10V10a7 7 0 0 1 7-7z"/><path d="M16 9h9v8h-9zM29 9h11v8H29z"/><path d="M28 3V0M14 24l-4 5m31-5 5 5"/><circle cx="17" cy="25" r="3"/><circle cx="39" cy="25" r="3"/></svg>'
+        : '<svg viewBox="0 0 56 32" focusable="false"><rect x="6" y="2" width="44" height="23" rx="7"/><path d="M12 8h13v9H12zM29 8h13v9H29zM11 22h34"/><path d="M17 25l-4 5m26-5 4 5"/><circle cx="17" cy="26" r="3"/><circle cx="39" cy="26" r="3"/></svg>';
+    const label = isBus ? 'autobus' : isTram ? 'tramvaj' : 'vlak';
+    return '<span class="segment-motion motion-'+kind+'" role="img" aria-label="'+label+' v pohybu"><i></i>'+icon+'</span>';
   }
 
   function renderMainStops(legs) {
@@ -852,6 +867,7 @@
       return '<section class="route-segment"><header class="segment-header"><span class="segment-mode">'+esc(modeName)+
         '</span><div class="segment-heading"><strong>'+esc(route)+'</strong><span>'+esc(agency)+'</span></div>'+
         (direction?'<span class="segment-direction">Směr '+esc(direction)+'</span>':'')+
+        renderVehicleMotion(leg.mode)+
         '<span class="segment-duration">'+esc(Core.durationLabel(leg.duration))+'</span></header>'+
         '<ol class="segment-stops" aria-label="Všechny zastávky spoje '+esc(route)+'">'+rows+'</ol></section>';
     }).join('');
