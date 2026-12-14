@@ -55,4 +55,4 @@ GitHub Actions kontrolují české jízdní řády každý den dopoledne a veče
 - **v1.1.1** – oprava našeptávače
 - **v1.1.0** – hledání podle obce
 
-Spojiq je nezávislý projekt, ne oficiální aplikace dopravce ani IDOSu.
+Spojiq je nezávislý projekt, ne oficiální aplikace dopravce.
