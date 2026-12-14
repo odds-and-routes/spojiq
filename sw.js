@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spojiq-shell-v6';
+const CACHE_NAME = 'spojiq-shell-v7';
 const SHELL = ['./', './index.html', './css/style.css', './js/core.js', './js/app.js', './manifest.webmanifest', './assets/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
