@@ -33,3 +33,25 @@ test('přestup odděluje čekání, pěší přesun a volnou rezervu', () => {
   assert.equal(transfers[0].bufferMinutes, 56);
   assert.equal(transfers[0].longWait, true);
 });
+
+test('konkrétní zastávka se předává plánovači přímo přes její ID', () => {
+  assert.equal(Core.placeParameter({ stopId: 'gtfs:stop:123', lat: 50, lon: 14 }), 'gtfs:stop:123');
+});
+
+test('místo nebo GPS souřadnice se předá jako souřadnice', () => {
+  assert.equal(Core.placeParameter({ lat: 50.1, lon: 14.4 }), '50.1,14.4');
+});
+
+test('mode labels are plain text rather than emoji pictograms', () => {
+  assert.equal(Core.modeMeta('RAIL')[0], 'VLAK');
+  assert.equal(Core.modeMeta('BUS')[0], 'BUS');
+});
+
+test('všechny zastávky úseku zůstanou v pořadí včetně mezilehlých', () => {
+  const stops = Core.getStopsForLeg({
+    from: { name: 'První' },
+    intermediateStops: [{ name: 'Druhá' }, { name: 'Třetí' }],
+    to: { name: 'Čtvrtá' }
+  });
+  assert.deepEqual(stops.map(stop => stop.name), ['První', 'Druhá', 'Třetí', 'Čtvrtá']);
+});
