@@ -1320,14 +1320,6 @@
     }
   }
 
-  function setVehicleMapStatus(message,isError=false) {
-    const status=$('vehicleMapStatus');
-    if (status) {
-      status.textContent=message;
-      status.parentElement?.classList.toggle('is-error',Boolean(isError));
-    }
-  }
-
   function applySeasonTheme() {
     const season = Core.seasonForMonth(new Date().getMonth());
     document.body.dataset.season = season;
