@@ -48,6 +48,15 @@
     return new Intl.DateTimeFormat('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
   }
 
+  function seasonForMonth(month) {
+    const value = Number(month);
+    if (!Number.isInteger(value) || value < 0 || value > 11) return 'winter';
+    if (value >= 2 && value <= 4) return 'spring';
+    if (value >= 5 && value <= 7) return 'summer';
+    if (value >= 8 && value <= 10) return 'autumn';
+    return 'winter';
+  }
+
   function departureCountdown(value, now = Date.now()) {
     const departure = asDate(value), current = asDate(now);
     if (!departure || !current) return null;
@@ -327,7 +336,7 @@
   }
 
   return {
-    asDate, minutesBetween, formatTime, formatDateTime, departureCountdown, durationLabel, modeMeta,
+    asDate, minutesBetween, formatTime, formatDateTime, departureCountdown, seasonForMonth, durationLabel, modeMeta,
     isTransitLeg, placeName, actualOrScheduled, delayMinutes, delayText,
     timestampReasonText, getStopsForLeg, analyzeTransfers, itineraryTimes,
     placeMatchScore, distanceMeters, normalizeSearchText,

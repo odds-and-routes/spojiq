@@ -98,3 +98,16 @@ test('odpočet se nezobrazuje pro vzdálené nebo dávno minulé spoje', () => {
   assert.equal(Core.departureCountdown(now + 4 * 60 * 60 * 1000, now), null);
   assert.equal(Core.departureCountdown(now - 11 * 60 * 1000, now), null);
 });
+
+
+test('sezónní motiv odpovídá kalendářním měsícům v Česku', () => {
+  assert.equal(Core.seasonForMonth(0), 'winter');
+  assert.equal(Core.seasonForMonth(1), 'winter');
+  assert.equal(Core.seasonForMonth(2), 'spring');
+  assert.equal(Core.seasonForMonth(4), 'spring');
+  assert.equal(Core.seasonForMonth(5), 'summer');
+  assert.equal(Core.seasonForMonth(7), 'summer');
+  assert.equal(Core.seasonForMonth(8), 'autumn');
+  assert.equal(Core.seasonForMonth(10), 'autumn');
+  assert.equal(Core.seasonForMonth(11), 'winter');
+});

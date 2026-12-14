@@ -29,14 +29,7 @@
     locationBusy: { from: false, to: false },
     activePlaceField: 'from',
     nearbyStops: { from: [], to: [] },
-    nearbyControllers: { from: null, to: null },
-    vehicleMap: null,
-    vehicleLayer: null,
-    vehicleFeatures: [],
-    vehicleKey: '',
-    vehicleRefreshTimer: null,
-    vehicleMapBusy: false,
-    vehicleMapDidFit: false
+    nearbyControllers: { from: null, to: null }
   };
 
   const PHOTON_URL = 'https://photon.komoot.io/api/';
@@ -45,7 +38,6 @@
   const DELAY_HISTORY_KEY = 'spojiq-delay-history-v1';
   const MAX_HISTORY = 1500;
   const RECENT_PLACES_KEY = 'spojiq-recent-places-v1';
-  const VEHICLE_KEY_STORAGE = 'spojiq-golemio-api-key-v1';
   const MAX_RECENT_PLACES = 8;
 
   const FALLBACK_PLACES = [
@@ -179,19 +171,19 @@
     const viewportHeight = viewport?.height || window.innerHeight;
     const viewportTop = viewport?.offsetTop || 0;
     const viewportBottom = viewportTop + viewportHeight;
-    const maxW = Math.min(480, window.innerWidth - 24);
-    const width = Math.min(Math.max(r.width, 290), maxW);
+    const maxW = Math.max(220, window.innerWidth - 24);
+    const width = Math.min(Math.max(r.width, Math.min(320, maxW)), maxW);
     const left = Math.max(12, Math.min(r.left, window.innerWidth - width - 12));
-    let top = r.bottom + 7;
+    let top = r.bottom + 8;
     const availableBelow = viewportBottom - top - 12;
-    const estimatedHeight = Math.min(300, panel.scrollHeight || 230);
-    if (availableBelow < Math.min(150, estimatedHeight) && r.top - viewportTop > estimatedHeight + 20) {
-      top = Math.max(viewportTop + 8, r.top - estimatedHeight - 7);
+    const estimatedHeight = Math.min(390, panel.scrollHeight || 280);
+    if (availableBelow < Math.min(180, estimatedHeight) && r.top - viewportTop > estimatedHeight + 24) {
+      top = Math.max(viewportTop + 8, r.top - Math.min(estimatedHeight, r.top - viewportTop - 16) - 8);
     }
     panel.style.left = `${left}px`;
     panel.style.top = `${top}px`;
     panel.style.width = `${width}px`;
-    panel.style.maxHeight = `${Math.max(125, Math.min(300, viewportBottom - top - 12))}px`;
+    panel.style.maxHeight = `${Math.max(145, Math.min(390, viewportBottom - top - 12))}px`;
   }
 
   function setSuggestions(which, list, status = '') {
@@ -279,9 +271,16 @@
     const seen = new Set();
     for (const place of places) {
       if (!place) continue;
-      const signature = place.stopId
-        ? 'STOP|' + place.stopId
-        : cacheKey(place.name) + '|' + Number(place.lat).toFixed(4) + '|' + Number(place.lon).toFixed(4);
+      const kind = place.type || 'PLACE';
+      const name = cacheKey(place.name || '');
+      const area = [
+        place.city || '', place.district || '', place.state || '',
+        ...(Array.isArray(place.areas) ? place.areas.map(item => item?.name || item?.locality || '') : [])
+      ].map(cacheKey).filter(Boolean).filter((value,index,all)=>all.indexOf(value)===index).join('|');
+      const address = [place.street || '', place.houseNumber || '', place.zip || ''].map(cacheKey).join('|');
+      const signature = kind === 'STOP'
+        ? 'STOP|' + (place.stopId || (name + '|' + Number(place.lat).toFixed(3) + '|' + Number(place.lon).toFixed(3)))
+        : [kind,name,area,address].join('|');
       if (!seen.has(signature)) {
         seen.add(signature);
         deduped.push(place);
@@ -289,7 +288,7 @@
     }
     const relevant = deduped.filter(place => Core.placeMatchScore(place, query) < 100);
     relevant.sort((a,b) => placePriority(a,query) - placePriority(b,query));
-    return relevant.slice(0,10);
+    return relevant.slice(0,8);
   }
 
   async function fetchJsonWithTimeout(url, parentSignal, timeoutMs = 4500) {
@@ -514,7 +513,6 @@
         type:'ADDRESS',source:'gps',isCurrentLocation:true,addressLabel
       };
       choosePlace(which,place);
-      if (state.vehicleMap) state.vehicleMap.setView([coords.lat,coords.lon],12);
       showToast(address ? 'Poloha určena: '+addressLabel : 'GPS poloha určena. Hledám zastávky v okolí.');
     } catch (error) {
       const messages = {
@@ -838,7 +836,22 @@
       '>Otevřít pěší navigaci</button>':'<span class="walk-nav-missing">Trasa pěšky není v datech dostupná</span>';
     return '<section class="walk-segment"><div class="walk-segment-copy"><span class="segment-kicker">PĚŠÍ PŘESUN</span>'+
       '<strong>'+esc(Core.durationLabel(leg.duration))+(distance?' · '+esc(distance):'')+'</strong><span>'+
-      esc(Core.placeName(leg.from))+' → '+esc(Core.placeName(leg.to))+'</span></div>'+nav+'</section>';
+      esc(Core.placeName(leg.from))+' → '+esc(Core.placeName(leg.to))+'</span></div>'+
+      '<span class="walk-motion" aria-hidden="true"><svg viewBox="0 0 56 34"><ellipse cx="14" cy="8" rx="4" ry="7" transform="rotate(-24 14 8)"/><circle cx="9" cy="17" r="2.1"/><ellipse cx="38" cy="22" rx="4" ry="7" transform="rotate(22 38 22)"/><circle cx="43" cy="13" r="2.1"/></svg><i></i><i></i><i></i></span>'+nav+'</section>';
+  }
+
+  function renderVehicleMotion(mode) {
+    const key = String(mode || '').toUpperCase();
+    const isBus = ['BUS','COACH','TROLLEYBUS'].includes(key);
+    const isTram = ['TRAM','SUBWAY'].includes(key);
+    const kind = isBus ? 'bus' : isTram ? 'tram' : 'train';
+    const icon = isBus
+      ? '<svg viewBox="0 0 56 32" focusable="false"><rect x="5" y="4" width="46" height="21" rx="5"/><path d="M9 10h12v8H9zM25 10h12v8H25zM41 10h6v8h-6z"/><path d="M14 25l-4 4m30-4 4 4"/><circle cx="15" cy="25" r="3"/><circle cx="42" cy="25" r="3"/></svg>'
+      : isTram
+        ? '<svg viewBox="0 0 56 32" focusable="false"><path d="M17 3h22a7 7 0 0 1 7 7v14H10V10a7 7 0 0 1 7-7z"/><path d="M16 9h9v8h-9zM29 9h11v8H29z"/><path d="M28 3V0M14 24l-4 5m31-5 5 5"/><circle cx="17" cy="25" r="3"/><circle cx="39" cy="25" r="3"/></svg>'
+        : '<svg viewBox="0 0 56 32" focusable="false"><rect x="6" y="2" width="44" height="23" rx="7"/><path d="M12 8h13v9H12zM29 8h13v9H29zM11 22h34"/><path d="M17 25l-4 5m26-5 4 5"/><circle cx="17" cy="26" r="3"/><circle cx="39" cy="26" r="3"/></svg>';
+    const label = isBus ? 'autobus' : isTram ? 'tramvaj' : 'vlak';
+    return '<span class="segment-motion motion-'+kind+'" role="img" aria-label="'+label+' v pohybu"><i></i>'+icon+'</span>';
   }
 
   function renderMainStops(legs) {
@@ -853,6 +866,7 @@
       return '<section class="route-segment"><header class="segment-header"><span class="segment-mode">'+esc(modeName)+
         '</span><div class="segment-heading"><strong>'+esc(route)+'</strong><span>'+esc(agency)+'</span></div>'+
         (direction?'<span class="segment-direction">Směr '+esc(direction)+'</span>':'')+
+        renderVehicleMotion(leg.mode)+
         '<span class="segment-duration">'+esc(Core.durationLabel(leg.duration))+'</span></header>'+
         '<ol class="segment-stops" aria-label="Všechny zastávky spoje '+esc(route)+'">'+rows+'</ol></section>';
     }).join('');
@@ -1305,202 +1319,20 @@
     }
   }
 
-  function setVehicleMapStatus(message,isError=false) {
-    const status=$('vehicleMapStatus');
-    if (status) {
-      status.textContent=message;
-      status.parentElement?.classList.toggle('is-error',Boolean(isError));
-    }
-  }
-
-  function loadVehicleApiKey() {
-    try { return localStorage.getItem('spojiq-golemio-api-key-v1') || ''; }
-    catch { return ''; }
-  }
-
-  function saveVehicleApiKey(value) {
-    try {
-      if (value) localStorage.setItem('spojiq-golemio-api-key-v1',value);
-      else localStorage.removeItem('spojiq-golemio-api-key-v1');
-      return true;
-    } catch { return false; }
-  }
-
-  function normalizeVehicleFeature(feature) {
-    const properties=feature?.properties || {};
-    const trip=properties.trip || {};
-    const gtfs=trip.gtfs || {};
-    const last=properties.last_position || properties.lastposition || properties.lastPosition || {};
-    const vehicleType=trip.vehicle_type || trip.vehicletype || trip.vehicleType || {};
-    const typeDescription=String(vehicleType.descriptioncs || vehicleType.descriptionCs || vehicleType.description || '').toLocaleLowerCase('cs-CZ');
-    const typeId=Number(vehicleType.id ?? vehicleType);
-    const isBus=typeDescription.includes('autobus') || typeDescription.includes('bus') || typeId===3 || typeId===4;
-    const coordinates=feature?.geometry?.coordinates || [];
-    const lat=Number(coordinates[1] ?? last.lat ?? last.latitude);
-    const lon=Number(coordinates[0] ?? last.lng ?? last.lon ?? last.longitude);
-    if (!isBus || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-    const route=String(gtfs.routeShortName || gtfs.routeshortname || trip.gtfs_route_short_name || trip.gtfsRouteShortName ||
-      trip.origin_routename || trip.originroutename || trip.cis_short_name || trip.cis?.lineid || 'BUS');
-    const headsign=String(gtfs.tripHeadsign || gtfs.tripheadsign || trip.trip_headsign || trip.tripHeadsign || '');
-    const agency=trip.agencyName?.real || trip.agencyName?.scheduled || trip.cis_real_agency_name || trip.cis_agency_name || '';
-    const registration=trip.vehicleRegistrationNumber || trip.vehicleregistrationnumber || trip.cis_vehicle_registration_number || '';
-    const delayValue=last.delay?.actual ?? last.delay?.delay ?? last.delay_actual ?? last.delay ?? null;
-    const delayNumber=Number(delayValue);
-    const delayMinutes=delayValue===null || !Number.isFinite(delayNumber) ? null : Math.round(delayNumber/60);
-    const timestamp=last.originTimestamp || last.origintimestamp || last.origin_timestamp || properties.updated_at || properties.updatedAt || null;
-    return {
-      lat,lon,route,headsign,agency,registration,delayMinutes,timestamp,
-      nextStop:last.nextStop?.name || last.nextstop?.name || last.nextStopName || '',
-      cancelled:last.isCanceled ?? last.is_canceled ?? false,
-      speed:Number(last.speed)
-    };
-  }
-
-  function renderVehicleMarkers() {
-    if (!state.vehicleLayer || !window.L) return;
-    state.vehicleLayer.clearLayers();
-    const filter=String($('vehicleLineFilter')?.value || '').trim().toLocaleLowerCase('cs-CZ');
-    const visible=state.vehicleFeatures.filter(vehicle=>!filter || vehicle.route.toLocaleLowerCase('cs-CZ').includes(filter));
-    for (const vehicle of visible) {
-      const delay=vehicle.delayMinutes;
-      const fill=delay===null?'#3985a8':delay<=1?'#259b76':delay<=5?'#d89a39':'#cf5360';
-      const popup='<div class="vehicle-popup"><strong>Linka '+esc(vehicle.route)+'</strong>' +
-        (vehicle.headsign?'<span>Směr '+esc(vehicle.headsign)+'</span>':'') +
-        (vehicle.agency?'<span>'+esc(vehicle.agency)+'</span>':'') +
-        '<span>'+(delay===null?'Zpoždění není k dispozici':delay>0?'Zpoždění +'+delay+' min':delay<0?'Předjetí '+Math.abs(delay)+' min':'Včas')+'</span>' +
-        (vehicle.registration?'<span>Vozidlo '+esc(String(vehicle.registration))+'</span>':'') +
-        (vehicle.nextStop?'<span>Další zastávka: '+esc(vehicle.nextStop)+'</span>':'')+
-        (vehicle.timestamp?'<small>Poslední hlášení '+esc(new Intl.DateTimeFormat('cs-CZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(vehicle.timestamp)))+'</small>':'')+
-        '</div>';
-      window.L.circleMarker([vehicle.lat,vehicle.lon],{
-        radius:7,color:'#ffffff',weight:2,fillColor:fill,fillOpacity:.95
-      }).bindPopup(popup).addTo(state.vehicleLayer);
-    }
-    $('vehicleMapCount').textContent=visible.length+' autobusů na mapě';
-  }
-
-  function initVehicleMap() {
-    const keyInput=$('vehicleApiKey');
-    if (!keyInput) return;
-    state.vehicleKey=loadVehicleApiKey();
-    keyInput.value=state.vehicleKey;
-    if (!window.L) {
-      setVehicleMapStatus('Mapovou knihovnu se nepodařilo načíst. Zkontroluj připojení.',true);
-      return;
-    }
-    state.vehicleMap=window.L.map('vehicleMap',{scrollWheelZoom:false}).setView([49.8,15.5],8);
-    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-      maxZoom:19,attribution:'&copy; OpenStreetMap contributors'
-    }).addTo(state.vehicleMap);
-    state.vehicleLayer=window.L.featureGroup().addTo(state.vehicleMap);
-    setTimeout(()=>state.vehicleMap?.invalidateSize(),250);
-    if (state.vehicleKey) {
-      setVehicleMapStatus('Připravuji načtení aktuálních poloh…');
-      loadVehiclePositions(false);
-      setVehicleAutoRefresh($('vehicleAutoRefresh').checked);
-    } else {
-      setVehicleMapStatus('Pro skutečné polohy autobusů PID vlož bezplatný Golemio API klíč.');
-    }
-  }
-
-  async function loadVehiclePositions(manual=false) {
-    if (state.vehicleMapBusy) return;
-    const key=state.vehicleKey || loadVehicleApiKey();
-    if (!key) {
-      setVehicleMapStatus('Nejdřív vlož Golemio API klíč. Je uložený pouze v tomto prohlížeči.',true);
-      return;
-    }
-    if (!state.vehicleMap) initVehicleMap();
-    if (!state.vehicleMap) return;
-    state.vehicleMapBusy=true;
-    $('refreshVehicleMap').disabled=true;
-    setVehicleMapStatus('Načítám skutečné GPS polohy autobusů PID…');
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),15000);
-    try {
-      const url=new URL('https://api.golemio.cz/v2/vehiclepositions');
-      url.searchParams.set('limit','10000');
-      url.searchParams.set('offset','0');
-      url.searchParams.set('includePositions','true');
-      const response=await fetch(url.toString(),{
-        method:'GET',headers:{'X-Access-Token':key,Accept:'application/json'},signal:controller.signal
-      });
-      if (response.status===401 || response.status===403) throw new Error('Golemio klíč není platný nebo nemá přístup k polohám vozidel.');
-      if (!response.ok) throw new Error('Golemio vrátilo chybu HTTP '+response.status+'.');
-      const data=await response.json();
-      const raw=Array.isArray(data)?data:(data.features || []);
-      state.vehicleFeatures=raw.map(normalizeVehicleFeature).filter(Boolean);
-      renderVehicleMarkers();
-      const now=new Date();
-      const time=new Intl.DateTimeFormat('cs-CZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now);
-      setVehicleMapStatus('Aktualizováno '+time+' · skutečné polohy z dat PID.');
-      if (!state.vehicleMapDidFit && state.vehicleFeatures.length) {
-        if (state.userLocation) state.vehicleMap.setView([state.userLocation.lat,state.userLocation.lon],12);
-        else {
-          const points=state.vehicleFeatures.map(item=>[item.lat,item.lon]);
-          state.vehicleMap.fitBounds(points,{padding:[22,22],maxZoom:11});
-        }
-        state.vehicleMapDidFit=true;
-      }
-    } catch(error) {
-      const message = error.name==='AbortError' ? 'Golemio neodpovědělo včas. Zkus obnovu znovu.' : error.message || 'Polohy vozidel se nepodařilo načíst.';
-      setVehicleMapStatus(message,true);
-      if (message.includes('API klíč') || message.includes('Golemio klíč')) {
-        $('vehicleAutoRefresh').checked=false;
-        setVehicleAutoRefresh(false);
-      }
-    } finally {
-      clearTimeout(timeout);
-      state.vehicleMapBusy=false;
-      $('refreshVehicleMap').disabled=false;
-    }
-  }
-
-  function setVehicleAutoRefresh(enabled) {
-    clearInterval(state.vehicleRefreshTimer);
-    state.vehicleRefreshTimer=null;
-    if (enabled && state.vehicleKey) {
-      state.vehicleRefreshTimer=setInterval(()=>{
-        if (document.visibilityState==='visible') loadVehiclePositions(false);
-      },30000);
-    }
-  }
-
-  function wireVehicleMap() {
-    $('vehicleKeyForm').addEventListener('submit',event=>{
-      event.preventDefault();
-      const value=$('vehicleApiKey').value.trim();
-      if (!value) {
-        state.vehicleKey='';
-        saveVehicleApiKey('');
-        setVehicleAutoRefresh(false);
-        setVehicleMapStatus('Klíč byl odstraněn. Pro aktivaci mapy vlož platný Golemio API klíč.',true);
-        return;
-      }
-      if (!saveVehicleApiKey(value)) {
-        setVehicleMapStatus('Prohlížeč nedovolil uložit klíč. Zkus jiné nastavení soukromí.',true);
-        return;
-      }
-      state.vehicleKey=value;
-      state.vehicleMapDidFit=false;
-      loadVehiclePositions(true);
-      setVehicleAutoRefresh($('vehicleAutoRefresh').checked);
-    });
-    $('refreshVehicleMap').addEventListener('click',()=>loadVehiclePositions(true));
-    $('vehicleAutoRefresh').addEventListener('change',event=>setVehicleAutoRefresh(event.target.checked));
-    $('vehicleLineFilter').addEventListener('input',renderVehicleMarkers);
-    $('clearVehicleKey').addEventListener('click',()=>{
-      $('vehicleApiKey').value='';
-      state.vehicleKey='';
-      saveVehicleApiKey('');
-      setVehicleAutoRefresh(false);
-      state.vehicleFeatures=[];
-      renderVehicleMarkers();
-      setVehicleMapStatus('API klíč byl z tohoto zařízení odstraněn.');
-    });
+  function applySeasonTheme() {
+    const season = Core.seasonForMonth(new Date().getMonth());
+    document.body.dataset.season = season;
+    const colors = { spring: '#23856f', summer: '#197d8b', autumn: '#a45d37', winter: '#347aa7' };
+    const labels = { spring: 'JARO', summer: 'LÉTO', autumn: 'PODZIM', winter: 'ZIMA' };
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[season]);
+    const subtitle = document.querySelector('.brand-subtitle');
+    if (subtitle) subtitle.textContent = 'PLÁNOVAČ DOPRAVY · ' + labels[season];
   }
 
   function init() {
+    applySeasonTheme();
+    // Discard the key saved by previous versions; the app now uses official live boards without keys.
+    try { localStorage.removeItem('spojiq-golemio-api-key-v1'); } catch { /* storage may be disabled */ }
     updateSuggestedTime(true);
     $('dateTime').addEventListener('input', () => {
       state.timeTouched = true;
@@ -1511,6 +1343,13 @@
     setInterval(updateDepartureCountdowns, 15000);
     wireAutocomplete('from');
     wireAutocomplete('to');
+    const repositionSuggestions = () => ['from','to'].forEach(which => {
+      if (!$(`${which}Suggestions`).hidden) positionSuggestions(which);
+    });
+    window.addEventListener('resize', repositionSuggestions, { passive: true });
+    window.addEventListener('scroll', repositionSuggestions, { passive: true, capture: true });
+    window.visualViewport?.addEventListener('resize', repositionSuggestions, { passive: true });
+    window.visualViewport?.addEventListener('scroll', repositionSuggestions, { passive: true });
     renderRecentPlaces();
     $('recentPlaces').addEventListener('click',event=>{
       const button=event.target.closest('[data-recent-place-index]');
@@ -1522,8 +1361,6 @@
         $(which+'Input').focus();
       }
     });
-    initVehicleMap();
-    wireVehicleMap();
     $('swapButton').addEventListener('click', swapPlaces);
     $('plannerForm').addEventListener('submit', handleSearch);
     const reorderResults = () => {
@@ -1543,7 +1380,6 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && state.lastSearch && state.lastUpdatedAt &&
           Date.now() - state.lastUpdatedAt.getTime() > 180000) refreshLiveData(false);
-      if (document.visibilityState === 'visible' && state.vehicleKey && $('vehicleAutoRefresh').checked) loadVehiclePositions(false);
     });
     $('exportHistory').addEventListener('click', exportHistoryCsv);
     wireResultsActions();

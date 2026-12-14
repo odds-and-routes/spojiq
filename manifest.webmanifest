@@ -1,7 +1,7 @@
 {
   "name": "Spojiq – plánovač veřejné dopravy",
   "short_name": "Spojiq",
-  "description": "Plánovač spojení s velkým mobilním přehledem odjezdů, GPS, okolními zastávkami a živými zdroji PID a IREDO.",
+  "description": "Plánovač spojení s velkým přehledem odjezdů, GPS, okolními zastávkami a sezónním vzhledem.",
   "lang": "cs",
   "start_url": "./",
   "scope": "./",
