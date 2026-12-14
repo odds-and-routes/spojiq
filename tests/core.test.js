@@ -55,3 +55,23 @@ test('všechny zastávky úseku zůstanou v pořadí včetně mezilehlých', () 
   });
   assert.deepEqual(stops.map(stop => stop.name), ['První', 'Druhá', 'Třetí', 'Čtvrtá']);
 });
+
+test('přesný název Letohradu má přednost před podobně začínajícími Letovicemi', () => {
+  const letohrad = Core.placeMatchScore({ name: 'Letohrad', city: 'Pardubický kraj' }, 'Letohrad');
+  const letovice = Core.placeMatchScore({ name: 'Letovice', city: 'Jihomoravský kraj' }, 'Letohrad');
+  assert.ok(letohrad < letovice);
+  assert.ok(letovice >= 100);
+});
+
+test('přesná shoda se najde i v názvu konkrétní zastávky', () => {
+  assert.ok(Core.placeMatchScore({ name: 'Letohrad, autobusové stanoviště' }, 'Letohrad') < 10);
+});
+
+test('vyhledávání ignoruje diakritiku', () => {
+  assert.equal(Core.placeMatchScore({ name: 'České Budějovice' }, 'Ceske Budejovice'), 0);
+});
+
+test('vzdálenost mezi GPS souřadnicemi se počítá v metrech', () => {
+  const distance = Core.distanceMeters({ lat: 50, lon: 14 }, { lat: 50, lon: 14.01 });
+  assert.ok(distance > 700 && distance < 730);
+});
