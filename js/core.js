@@ -284,7 +284,7 @@
     const radians = value => value * Math.PI / 180;
     const dLat = radians(lat2 - lat1), dLon = radians(lon2 - lon1);
     const h = Math.sin(dLat / 2) ** 2 +
-      Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2);
+      Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
     return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
   }
 
