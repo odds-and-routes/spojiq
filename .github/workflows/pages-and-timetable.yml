@@ -54,6 +54,15 @@ jobs:
           touch .spojiq-installed
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
+      - name: Check application JavaScript
+        if: steps.install.outputs.ready == 'true'
+        shell: bash
+        run: |
+          node --check js/core.js
+          node --check js/app.js
+          node --check sw.js
+          node --input-type=module --check < functions/api/geocode.js
+
       - name: Set up Python
         if: steps.install.outputs.ready == 'true'
         uses: actions/setup-python@v5
@@ -101,6 +110,17 @@ jobs:
               --title "SpojIQ 1.1.0 – hledání podle obce" \
               --latest \
               --notes "Nově můžeš hledat rovnou podle města nebo vesnice. SpojIQ najde zastávky v okolí a naplánuje cestu vlaky, autobusy i MHD po celé ČR. Přehlednější přestupy, detaily spojů a úpravy pro mobily."
+          fi
+
+          if gh release view v1.1.1 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "SpojIQ 1.1.1 already exists."
+          else
+            gh release create v1.1.1 \
+              --repo "$GH_REPO" \
+              --target main \
+              --title "SpojIQ 1.1.1 – oprava našeptávače" \
+              --latest \
+              --notes "Opravené hledání měst a obcí. Přidaný záložní zdroj, časový limit a lepší chování při výpadku připojení."
           fi
 
       - name: Prepare Pages artifact
