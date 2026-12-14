@@ -203,6 +203,26 @@ def gh_run(args: list[str], env: dict[str, str]) -> subprocess.CompletedProcess[
     return subprocess.run(["gh", *args], cwd=ROOT, env=env, text=True, capture_output=True, timeout=180)
 
 
+def keep_internal_release_hidden(repo: str, token: str) -> None:
+    """Keep the timetable mirror as a draft, away from public app releases."""
+    env = os.environ.copy()
+    env["GH_TOKEN"] = token
+    env["GITHUB_TOKEN"] = token
+    env["GH_REPO"] = repo
+    check = gh_run(["release", "view", CACHE_RELEASE_TAG, "--repo", repo], env)
+    if check.returncode != 0:
+        return
+    edit = gh_run([
+        "release", "edit", CACHE_RELEASE_TAG,
+        "--repo", repo,
+        "--draft",
+        "--title", INTERNAL_RELEASE_TITLE,
+        "--notes", INTERNAL_RELEASE_NOTES,
+    ], env)
+    if edit.returncode != 0:
+        raise RuntimeError("Nepodařilo se přesunout technický archiv mezi drafty: " + (edit.stderr or edit.stdout)[-1200:])
+
+
 def sync_release_asset(repo: str, token: str, archive_path: Path, asset_name: str, source_tag: str) -> str:
     env = os.environ.copy()
     env["GH_TOKEN"] = token
@@ -276,6 +296,7 @@ def main() -> int:
         return 0
 
     try:
+        keep_internal_release_hidden(repo, token)
         latest = request_json(f"https://api.github.com/repos/{UPSTREAM_REPO}/releases/latest", token)
         source_tag = latest.get("tag_name") or latest.get("name") or "unknown"
         published_at = latest.get("published_at")
