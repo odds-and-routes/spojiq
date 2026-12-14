@@ -81,24 +81,6 @@ jobs:
             git push origin HEAD:main
           fi
 
-      - name: Create the public app release
-        if: steps.install.outputs.ready == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          if gh release view v1.1.0 --repo "$GH_REPO" >/dev/null 2>&1; then
-            echo "SpojIQ 1.1.0 already exists."
-          else
-            gh release create v1.1.0 \
-              --repo "$GH_REPO" \
-              --target "$GITHUB_SHA" \
-              --title "SpojIQ 1.1.0 – hledání podle obce" \
-              --latest \
-              --notes "Nově můžeš hledat rovnou podle města nebo vesnice. SpojIQ najde zastávky v okolí a naplánuje cestu vlaky, autobusy i MHD po celé ČR. Přehlednější přestupy a detaily spojů, lepší zobrazení na mobilu."
-          fi
-
       - name: Publish clean app releases
         if: steps.install.outputs.ready == 'true'
         env:
