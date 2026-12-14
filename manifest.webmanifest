@@ -1,6 +1,6 @@
 {
-  "name": "SpojIQ – chytrý vyhledávač spojení",
-  "short_name": "SpojIQ",
+  "name": "Spojiq – chytrý vyhledávač spojení",
+  "short_name": "Spojiq",
   "description": "Vyhledávání vlaků, autobusů a MHD v České republice.",
   "lang": "cs",
   "start_url": "./",
