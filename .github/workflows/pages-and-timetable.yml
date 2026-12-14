@@ -191,6 +191,17 @@ jobs:
               --latest \
               --notes "Přívětivější a světlejší rozhraní s většími ovládacími prvky pro mobil. Chytřejší našeptávač s přesnější shodou názvu a polohovým zvýhodněním. Automatický seznam nejbližších zastávek v okolí adresy nebo GPS. Historie posledních vybraných míst uložená lokálně. Nová mapa skutečných GPS poloh autobusů PID přes oficiální Golemio Vehicle Positions API; vyžaduje bezplatný Golemio API klíč. Přehledné zobrazení zpoždění a automatická obnova každých 30 sekund."
           fi
+          if gh release view v1.5.0 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "Spojiq 1.5.0 already exists."
+          else
+            gh release create v1.5.0 \
+              --repo "$GH_REPO" \
+              --target main \
+              --title "Spojiq 1.5.0 – čitelné odjezdy a živé IREDO odkazy" \
+              --latest \
+              --notes "Výrazně větší a čitelnější časy zastávek a zpoždění na mobilu. Zobrazení skutečně dostupné živé informace odlišené od jízdního řádu. Dynamický odpočet do odjezdu prvního spoje, automaticky se obnovující každých 15 sekund. Přímý přístup k oficiální živé tabuli IREDO a srovnání výsledků v IDOSu. Spojiq nepoužívá nezdokumentované interní API ani scraping IDOSu."
+          fi
+
 
       - name: Prepare Pages artifact
         if: steps.install.outputs.ready == 'true'
