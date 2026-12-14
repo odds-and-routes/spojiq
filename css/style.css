@@ -4,3 +4,76 @@
 @media(max-width:680px){.wrap{padding-left:16px;padding-right:16px}.topbar{height:62px}.brand{font-size:18px}.brand-icon{width:34px;height:34px}.topnav{display:none}.top-status{font-size:9px}.main{padding-top:25px}.hero{display:block;padding:4px 0 22px}.hero h1{font-size:43px}.hero-copy>p{font-size:13px}.hero-points{gap:9px 14px;font-size:9px;margin-top:17px}.hero-art{height:145px;margin-top:18px}.node-a{top:43%}.node-b{top:18%}.node-c{top:16%}.chip-one{bottom:8%}.chip-two{bottom:8%}.data-banner{padding:10px 11px;gap:9px;margin-bottom:14px}.banner-text strong{font-size:10px}.banner-text span{font-size:9px;line-height:1.4}.banner-link{font-size:9px}.planner-card{padding:20px 15px 16px;border-radius:17px}.section-heading{display:block;margin-bottom:18px}.section-heading h2{font-size:21px}.section-heading p{font-size:10px}.coverage-badge{display:inline-block;margin-top:11px}.place-grid{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:6px;align-items:end}.place-field>label{font-size:8px}.place-input-wrap{height:50px;padding:0 8px;gap:6px}.place-input-wrap input{font-size:11px}.place-input-wrap input::placeholder{font-size:10px}.place-symbol{width:22px;height:22px;font-size:9px}.swap-button{width:34px;height:34px;font-size:18px;margin-bottom:7px}.selected-place{font-size:8px;min-height:15px}.suggestions{max-height:min(44vh,280px);border-radius:12px;padding:4px}.suggestion{padding:10px}.suggestion-name{font-size:11px}.suggestion-detail{font-size:9px}.settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.control-field label{font-size:8px}.control-field input,.control-field select{height:43px;font-size:10px;padding:0 7px}.planner-options{gap:12px 15px;margin-top:15px;padding-top:14px}.check-option{font-size:9px}.sort-wrap{width:100%;justify-content:space-between}.sort-wrap label{font-size:8px}.sort-wrap select{width:68%;height:37px}.form-footer{align-items:stretch;flex-direction:column-reverse;gap:10px;margin-top:15px}.form-hint{font-size:9px}.primary-button{justify-content:center;width:100%;height:47px}.results-section{padding-top:28px}.results-header h2{font-size:20px}.results-header p{font-size:10px}.result-meta{max-width:105px;font-size:9px}.journey-top{padding:13px 12px 11px;align-items:flex-start;flex-direction:column}.journey-times{width:100%;justify-content:space-between;gap:8px}.time-block strong{font-size:21px}.journey-middle{flex:1;max-width:120px}.journey-tags{justify-content:flex-start}.journey-body{padding:11px 12px}.journey-actions{padding:10px 12px}.journey-detail{padding:13px 12px}.detail-stop{grid-template-columns:42px minmax(0,1fr);gap:6px}.detail-stop-platform{grid-column:2;text-align:left}.history-panel{padding:18px 15px}.history-heading{align-items:flex-start}.history-heading h2{font-size:18px}.history-heading p{font-size:10px}.history-stats{grid-template-columns:1fr;gap:6px}.history-stats>div{flex-direction:row;align-items:center;justify-content:space-between;padding:8px 11px}.history-stats strong{font-size:15px}.about-grid{grid-template-columns:1fr}.about-grid .info-card:last-child{grid-column:auto}.footer{grid-template-columns:1fr}.footer-links{gap:10px}.footer p{font-size:8px}}
 @media(max-width:360px){.wrap{padding-left:12px;padding-right:12px}.place-input-wrap{padding:0 6px}.place-input-wrap input{font-size:10px}.place-input-wrap input::placeholder{font-size:9px}.settings-grid{gap:8px}.check-option{font-size:8px}.journey-times{gap:5px}.time-block strong{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Spojiq 1.2.0 – clearer results, real-time controls and accessible walking navigation */
+.time-field-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px 2px}
+.time-field-heading label{margin:0}
+.time-now-button{border:0;background:#e8f7f4;color:#087e73;border-radius:8px;padding:5px 9px;font-size:10px;font-weight:900}
+.time-now-button:hover{background:#d8f1ec}
+.time-hint{display:block;color:#8291a3;font-size:9px;line-height:1.4;margin:6px 2px 0}
+.results-toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:0 0 16px;padding:13px 15px;background:#fff;border:1px solid #e3eaf1;border-radius:15px;box-shadow:0 5px 18px rgba(21,43,70,.035)}
+.transport-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-title{font-size:9px;font-weight:950;letter-spacing:.14em;color:#8190a3;margin-right:3px}
+.mode-filter{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+.mode-filter input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.mode-filter span{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #e2e9f0;border-radius:10px;background:#f8fafc;color:#6b7d92;font-size:10px;font-weight:850;transition:background .15s,border .15s,color .15s}
+.mode-filter input:checked+span{background:#e8f7f4;border-color:#b9e8df;color:#087d70}
+.mode-filter input:focus-visible+span{outline:3px solid #10b9a64a;outline-offset:2px}
+.live-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+#liveUpdateStatus{max-width:330px;color:#77879a;font-size:9px;line-height:1.5;text-align:right}
+.refresh-live-button{flex-shrink:0;border:1px solid #d5e8e5;background:#f1faf8;color:#087e73;border-radius:10px;padding:9px 12px;font-size:10px;font-weight:900}
+.refresh-live-button:hover:not(:disabled){background:#e2f5f0}
+.refresh-live-button:disabled{opacity:.55;cursor:not-allowed}
+.journey-card{border-radius:20px;border-color:#e1e9f0;box-shadow:0 9px 30px rgba(24,43,66,.055);transition:transform .16s,box-shadow .16s,border-color .16s}
+.journey-card:hover{transform:translateY(-1px);border-color:#cddfdc;box-shadow:0 13px 34px rgba(24,43,66,.085)}
+.journey-top{gap:16px;padding:19px 21px 16px}
+.journey-times{gap:18px}
+.time-block strong{font-size:25px;font-weight:950}
+.journey-middle small{font-size:10px;font-weight:750}
+.journey-tags{gap:7px}
+.tag{border-radius:999px;padding:7px 10px;font-size:9px;letter-spacing:.01em}
+.journey-body{padding:16px 21px}
+.journey-stops{row-gap:11px}
+.stop-name{font-size:12px}
+.stop-time{font-size:11px}
+.leg-summary{padding:10px 12px;border-radius:12px;background:#f8fafc;gap:9px}
+.walk-leg-summary{background:#f2f8fc;border-color:#e1edf5}
+.walk-nav-button{margin-left:auto;border:1px solid #cfe2ee;background:#fff;color:#2d6d91;border-radius:9px;padding:7px 10px;font-size:9px;font-weight:900;white-space:nowrap}
+.walk-nav-button:hover:not(:disabled){background:#eaf5fb;border-color:#a9cddd}
+.walk-nav-button:disabled{opacity:.6;cursor:wait}
+.walk-nav-missing{margin-left:auto;color:#9a7680;font-size:9px}
+.transfer-note{display:flex;flex-direction:column;gap:4px;padding:11px 13px;border-radius:12px;line-height:1.55;border:1px solid #f1e4ca;background:#fffaf0;color:#7c5a27}
+.transfer-note strong{font-size:10px;font-weight:950}
+.transfer-note span{font-size:10px}
+.transfer-note.transfer-risk{border-color:#f0d4d4;background:#fff4f4;color:#98454e}
+.transfer-note.transfer-long-wait{border-color:#f0dfc2;background:#fff8eb;color:#8a621f}
+.journey-actions{padding:13px 21px}
+.journey-detail{padding:19px 21px}
+.detail-leg{padding-bottom:17px}
+.detail-alert{border:1px solid #f0dfc2}
+.results-section{padding-top:36px}
+@media(max-width:980px){
+  .results-toolbar{align-items:flex-start;flex-direction:column}
+  .live-tools{width:100%;justify-content:space-between}
+  #liveUpdateStatus{text-align:left;max-width:none}
+}
+@media(max-width:680px){
+  .results-toolbar{padding:12px;border-radius:13px;gap:11px}
+  .transport-filters{gap:6px;width:100%}
+  .filter-title{width:100%;margin-bottom:2px}
+  .mode-filter span{font-size:9px;padding:7px 8px}
+  .live-tools{align-items:flex-start;flex-direction:column;gap:8px}
+  #liveUpdateStatus{font-size:9px}
+  .refresh-live-button{width:100%;height:40px}
+  .journey-card:hover{transform:none}
+  .journey-top{padding:13px 12px 11px}
+  .journey-body{padding:11px 12px}
+  .leg-summary{align-items:flex-start}
+  .walk-nav-button{width:100%;margin:2px 0 0 34px}
+  .walk-nav-missing{margin:3px 0 0 34px}
+  .transfer-note{margin-left:0;padding:10px}
+  .journey-actions{padding:10px 12px}
+  .journey-detail{padding:13px 12px}
+  .time-hint{font-size:8px}
+}
