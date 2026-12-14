@@ -147,6 +147,17 @@ jobs:
               --notes "Opravené hledání měst a obcí. Přidaný záložní zdroj, časový limit a lepší chování při výpadku připojení."
           fi
 
+          if gh release view v1.1.2 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "SpojIQ 1.1.2 already exists."
+          else
+            gh release create v1.1.2 \
+              --repo "$GH_REPO" \
+              --target main \
+              --title "SpojIQ 1.1.2 – spolehlivější našeptávač" \
+              --latest \
+              --notes "Když jeden zdroj neodpoví, SpojIQ zkusí druhý. Vyhledávání měst a obcí už nezůstane viset na načítání."
+          fi
+
       - name: Prepare Pages artifact
         if: steps.install.outputs.ready == 'true'
         run: |
