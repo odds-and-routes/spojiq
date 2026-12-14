@@ -56,7 +56,7 @@
 
   function modeMeta(mode) {
     const key = String(mode || '').toUpperCase();
-    return MODE_INFO[key] || ['🚍', key ? key.replaceAll('_', ' ').toLowerCase() : 'Veřejná doprava'];
+    return MODE_INFO[key] || ['DOPRAVA', key ? key.replaceAll('_', ' ').toLowerCase() : 'Veřejná doprava'];
   }
 
   function isTransitLeg(leg) {
