@@ -201,6 +201,16 @@ jobs:
               --latest \
               --notes "Výrazně větší a čitelnější časy zastávek a zpoždění na mobilu. Zobrazení skutečně dostupné živé informace odlišené od jízdního řádu. Dynamický odpočet do odjezdu prvního spoje, automaticky se obnovující každých 15 sekund. Přímý přístup k oficiální živé tabuli IREDO a srovnání výsledků v IDOSu. Spojiq nepoužívá nezdokumentované interní API ani scraping IDOSu."
           fi
+          if gh release view v1.6.0 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "Spojiq 1.6.0 already exists."
+          else
+            gh release create v1.6.0 \
+              --repo "$GH_REPO" \
+              --target main \
+              --title "Spojiq 1.6.0 – sezónní kabát a pohyb na trase" \
+              --latest \
+              --notes "Výrazně větší a čitelnější písmo na počítači i mobilu. Našeptávač nyní využívá šířku vstupního pole a slučuje opakované výsledky stejného místa. Animované vektorové ilustrace vlaku, autobusu, tramvaje a pěšího úseku. Čtyři automatická sezónní témata s jemným podzimním listím, zimním sněžením, jarními květy a letními světelnými odlesky. Odstraněno zadávání Golemio API klíče i odkazy na IDOS; místo toho jsou k dispozici oficiální přehledy IREDO a PID bez registrace."
+          fi
 
 
       - name: Prepare Pages artifact
