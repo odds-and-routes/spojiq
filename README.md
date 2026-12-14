@@ -22,15 +22,15 @@ Spojiq je nezávislý plánovač veřejné dopravy v České republice.
 - Pěší úseky s možností otevřít navigaci přes aktuální GPS.
 - Automatické obnovení dostupných živých údajů každé 3 minuty.
 - Na blízké odjezdy upozorní živé odpočítávání prvního spoje; jasně rozlišuje časy z jízdního řádu a z živého zdroje.
-- Na mobilu jsou odjezdy, časy zastávek a zpoždění výrazně větší a čitelnější.
+- Velká písma a přehledné odjezdy na desktopu i mobilu; našeptávač se přizpůsobí šířce vstupního pole a slučuje opakované výsledky.
+- Animovaná ilustrace vlaku, autobusu, tramvaje a pěšího úseku.
+- Automatický sezónní vzhled (jaro, léto, podzim, zima) s jemnou dekorativní animací.
 - Zrušené spoje se nenabízejí jako použitelné možnosti.
 
-## Mapa skutečných poloh autobusů
-Mapa používá oficiální Golemio Vehicle Positions API pro autobusy a regionální autobusy PID. Zobrazuje poslední skutečně nahlášenou GPS polohu vozidla, zpoždění a směr, pokud jsou v datech přítomné.
-
-K aktivaci je třeba bezplatný Golemio API klíč: https://api.golemio.cz/api-keys. Klíč se ukládá jen do lokálního úložiště prohlížeče a aplikace jej posílá přímo Golemio API. Mapa se automaticky obnovuje každých 30 sekund, když je zapnuté automatické obnovování a stránka je otevřená.
-
-Mapa pokrývá vozidla PID. Nezobrazuje živé polohy autobusů mimo PID. Transitous/MOTIS, který zajišťuje plánování cest, poskytuje zpoždění a výstrahy, ale zatím nepodporuje GTFS Realtime Vehicle Positions.
+## Oficiální živé přehledy
+- IREDO: https://tabule.oredo.cz/idspublic/ – oficiální živá tabule odjezdů, zpoždění a poloh spojů.
+- PID: https://mapa.pid.cz/ – oficiální mapa vozidel PID.
+- Otevření těchto přehledů nevyžaduje v aplikaci žádný API klíč. Spojiq nepředstírá, že tato externí data samo stahuje.
 
 ## Poloha a docházka
 Spojiq získá polohu jen po výslovném stisknutí tlačítka a potvrzení oprávnění prohlížečem. Reverse geocoding se pokusí určit adresu. Pokud služba adresu nevrátí, aplikace stále může použít přesné GPS souřadnice.
@@ -40,16 +40,14 @@ Při plánování z adresy nebo GPS se předává souřadnice do MOTIS spolu s p
 ## Živá data a zdroje
 Plánování a geokódování zastávek zajišťuje Transitous/MOTIS. Adresní záložní našeptávač používá Photon a Open-Meteo. Zpoždění a zrušení se zobrazí pouze tehdy, když je konkrétní datový zdroj poskytuje.
 
-### IREDO a IDOS
-- Oficiální živá tabule IREDO je dostupná na https://tabule.oredo.cz/idspublic/. Zobrazuje odjezdy ze zastávek, zpoždění a polohy spojů v Královéhradeckém a Pardubickém kraji.
-- Pro IREDO jsme zatím nenašli oficiálně popsané veřejné JSON/GTFS-Realtime rozhraní určené pro přímé přebírání dat třetími aplikacemi. Spojiq proto otevírá přímo oficiální živou tabuli a nepoužívá nezdokumentované interní endpointy ani nepřebírá data z neoficiálního agregátoru.
-- IDOS zobrazuje zpoždění, pokud je obdrží z dispečerského systému dopravce. Rozhraní CHAPS/CRWS pro externí vývojáře vyžaduje individuální schválení přístupu; Spojiq proto neobchází IDOS scrapingem webové stránky. IDOS lze otevřít vedle výsledků pro porovnání.
+### IREDO
+IREDO je dostupné přímo přes oficiální živou tabuli. Veřejně dokumentované API pro přímé přebírání živých údajů do třetích aplikací nebylo ověřeno; Spojiq proto používá přímý odkaz na oficiální službu, nikoli nezdokumentované interní rozhraní.
 
 ## Jízdní řády
 GitHub Actions kontrolují české jízdní řády každý den dopoledne a večer. Nový archiv se ověří a uloží do GitHub Releases.
 
 ## Vydání
-- **v1.5.0** – výrazně větší mobilní odjezdy a zpoždění, živý odpočet do prvního spoje, přímé odkazy na oficiální živou tabuli IREDO a srovnání v IDOSu
+- **v1.6.0** – větší desktopové i mobilní písmo, deduplikace našeptávače, animace vozidel a chůze, čtyři automatická sezónní témata a odstranění API klíče i odkazů na IDOS
 - **v1.4.0** – přívětivější mobilní GUI, blízké zastávky podle polohy, chytrá shoda názvů, poslední místa a mapa skutečných autobusů PID
 - **v1.3.0** – kompletní nové rozhraní, skutečné vyhledávání zastávek, GPS/adresní poloha a všechny mezilehlé zastávky
 - **v1.2.0** – zrušené spoje, pěší GPS navigace, živá obnova a filtry dopravy
