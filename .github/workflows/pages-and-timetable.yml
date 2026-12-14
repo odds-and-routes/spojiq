@@ -36,19 +36,22 @@ jobs:
         id: install
         shell: bash
         run: |
+          if [[ -f .spojiq-installed ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "SpojIQ is already installed; continue with timetable refresh and Pages deployment."
+            exit 0
+          fi
           if ! compgen -G "deployment/spojiq-payload-*.txt" > /dev/null; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "Waiting for the initial SpojIQ payload."
             exit 0
           fi
-          if [[ ! -f .spojiq-installed ]]; then
-            mkdir -p /tmp/spojiq-bundle
-            cat deployment/spojiq-payload-*.txt | base64 --decode > /tmp/SpojIQ_GitHub_Pages.tar.xz
-            tar -xJf /tmp/SpojIQ_GitHub_Pages.tar.xz -C /tmp/spojiq-bundle
-            cp -a /tmp/spojiq-bundle/SpojIQ_GitHub_Pages/. .
-            rm -f deployment/spojiq-payload-*.txt
-            touch .spojiq-installed
-          fi
+          mkdir -p /tmp/spojiq-bundle
+          cat deployment/spojiq-payload-*.txt | base64 --decode > /tmp/SpojIQ_GitHub_Pages.tar.xz
+          tar -xJf /tmp/SpojIQ_GitHub_Pages.tar.xz -C /tmp/spojiq-bundle
+          cp -a /tmp/spojiq-bundle/SpojIQ_GitHub_Pages/. .
+          rm -f deployment/spojiq-payload-*.txt
+          touch .spojiq-installed
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Set up Python
