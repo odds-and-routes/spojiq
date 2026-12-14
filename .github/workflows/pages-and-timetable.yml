@@ -171,3 +171,19 @@ jobs:
         if: steps.install.outputs.ready == 'true'
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Smoke test hosted Cloudflare geocoder
+        if: steps.install.outputs.ready == 'true'
+        continue-on-error: true
+        shell: bash
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 10 "https://spojiq.pages.dev/api/geocode?q=Praha&limit=5&lang=cs" -o /tmp/spojiq-geocode.json &&
+              node -e "const d=require('/tmp/spojiq-geocode.json'); if (!Array.isArray(d.features) || !d.features.some(f => f.geometry?.coordinates?.length === 2)) process.exit(1);"; then
+              echo "Cloudflare geocoder returned usable place suggestions."
+              exit 0
+            fi
+            echo "Waiting for Cloudflare Pages deployment/geocoder (attempt $attempt/12)…"
+            sleep 5
+          done
+          echo "::warning::Cloudflare geocoder smoke test did not pass. The browser still has Photon and Open-Meteo fallbacks."
