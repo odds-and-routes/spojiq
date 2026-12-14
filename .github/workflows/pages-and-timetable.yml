@@ -1,0 +1,98 @@
+name: Publish SpojIQ and refresh timetables
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '15 10 * * *'
+    - cron: '15 19 * * *'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: spojiq-pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Check for initial SpojIQ archive and install it once
+        id: install
+        shell: bash
+        run: |
+          if [[ ! -f deployment/SpojIQ_GitHub_Pages.tar.xz ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Upload deployment/SpojIQ_GitHub_Pages.tar.xz to install the full project."
+            exit 0
+          fi
+          if [[ ! -f .spojiq-installed ]]; then
+            mkdir -p /tmp/spojiq-bundle
+            tar -xJf deployment/SpojIQ_GitHub_Pages.tar.xz -C /tmp/spojiq-bundle
+            cp -a /tmp/spojiq-bundle/SpojIQ_GitHub_Pages/. .
+            touch .spojiq-installed
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        if: steps.install.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check and cache current Czech GTFS release
+        if: steps.install.outputs.ready == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python scripts/update_timetable.py
+
+      - name: Save project files and timetable status to the main branch
+        if: steps.install.outputs.ready == 'true'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(spojiq): publish application and refresh timetable status"
+            git push
+          fi
+
+      - name: Prepare Pages artifact
+        if: steps.install.outputs.ready == 'true'
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp index.html manifest.webmanifest sw.js .nojekyll _site/
+          cp -R css js data assets _site/
+
+      - name: Configure GitHub Pages
+        if: steps.install.outputs.ready == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: steps.install.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        if: steps.install.outputs.ready == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v4
