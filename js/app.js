@@ -703,6 +703,29 @@
     return { start: t.start, end: t.end };
   }
 
+  function renderDepartureCountdown(legs) {
+    const first = firstTransitLeg(legs);
+    const stop = first?.from || null;
+    const departure = stop ? (Core.actualOrScheduled(stop,'departure') || first?.startTime) : first?.startTime;
+    const countdown = Core.departureCountdown(departure);
+    if (!countdown) return '';
+    const reason = stop?.departureTimestampReason;
+    const live = (stop && Core.delayMinutes(stop,'departure') !== null) ||
+      ['OBSERVED','PREDICTED','PROPAGATED'].includes(reason);
+    return '<div class="departure-countdown '+(live?'is-live':'is-schedule')+'" data-departure-at="'+
+      countdown.timestamp+'"><span>PRVNÍ ODJEZD · '+(live?'ŽIVÁ DATA':'JÍZDNÍ ŘÁD')+
+      '</span><strong data-countdown-value>'+esc(countdown.label)+'</strong></div>';
+  }
+
+  function updateDepartureCountdowns() {
+    document.querySelectorAll('[data-departure-at]').forEach(element => {
+      const countdown = Core.departureCountdown(Number(element.dataset.departureAt));
+      element.hidden = !countdown;
+      const value = element.querySelector('[data-countdown-value]');
+      if (value) value.textContent = countdown ? countdown.label : '';
+    });
+  }
+
   function getDelaySummary(itinerary) {
     const assessment = Core.assessItinerary(itinerary, state.lastParams?.minTransferTime || 6);
     if (assessment.realtime) {
@@ -854,9 +877,12 @@
     const entry=(label,value,scheduled,type)=>{
       if(!value)return '';
       const delay=Core.delayMinutes(stop,type);
+      const reason=stop[type+'TimestampReason'];
+      const live=delay!==null||['OBSERVED','PREDICTED','PROPAGATED'].includes(reason);
       const planned=scheduled&&Core.formatTime(scheduled)!==Core.formatTime(value)?'<small class="planned-time">Jízdní řád '+Core.formatTime(scheduled)+'</small>':'';
-      const diff=delay===null?'':delay>0?'<small class="delay-value">+'+delay+' min</small>':delay<0?'<small class="delay-value early">-'+Math.abs(delay)+' min</small>':'<small class="on-time-value">Včas</small>';
-      return '<span class="stop-time-entry"><small>'+label+'</small><strong>'+Core.formatTime(value)+'</strong>'+planned+diff+'</span>';
+      const delayTone=delay>=15?' delay-high':delay>=5?' delay-medium':'';
+      const diff=delay===null?'':delay>0?'<small class="delay-value'+delayTone+'">+'+delay+' min</small>':delay<0?'<small class="delay-value early">'+delay+' min</small>':'<small class="on-time-value">Včas</small>';
+      return '<span class="stop-time-entry'+(live?' is-live':'')+'"><small>'+label+'</small><strong>'+Core.formatTime(value)+'</strong>'+planned+diff+'</span>';
     };
     const arrivalTime=entry('Příjezd',arrival,stop.scheduledArrival,'arrival');
     const departureTime=entry('Odjezd',departure,stop.scheduledDeparture,'departure');
@@ -900,11 +926,12 @@
     const transferLabel=transferCount===1?'1 přestup':transferCount>=2&&transferCount<=4?transferCount+' přestupy':transferCount+' přestupů';
     const modes=[...new Set(legs.filter(Core.isTransitLeg).map(leg=>Core.modeMeta(leg.mode)[1]))];
     const saveButton=hasRealtimeObservation(itinerary)?'<button type="button" class="text-button" data-save-delay="'+index+'">Uložit pozorování</button>':'';
+    const departureCountdown=renderDepartureCountdown(legs);
     return '<article class="journey-card" data-itinerary="'+index+'"><header class="journey-top"><div class="journey-times">'+
       '<div class="time-block"><strong>'+Core.formatTime(times.start)+'</strong><span>'+esc(Core.placeName(firstTransitLeg(legs)?.from||legs[0]?.from))+'</span></div>'+
       '<div class="journey-middle"><div class="journey-line"></div><small>'+esc(formatItineraryDuration(itinerary))+' · '+transferLabel+'</small></div>'+
       '<div class="time-block"><strong>'+Core.formatTime(times.end)+'</strong><span>'+esc(Core.placeName(lastTransitLeg(legs)?.to||legs[legs.length-1]?.to))+'</span></div>'+
-      '</div><div class="journey-tags">'+getDelaySummary(itinerary)+transferTag(assessment)+'</div><div class="journey-mode-list">'+
+      '</div>'+departureCountdown+'<div class="journey-tags">'+getDelaySummary(itinerary)+transferTag(assessment)+'</div><div class="journey-mode-list">'+
       modes.map(mode=>'<span>'+esc(mode)+'</span>').join('')+'</div></header><div class="journey-body"><div class="journey-itinerary">'+
       renderMainStops(legs)+'</div>'+renderTransferNotes(assessment)+'</div><footer class="journey-actions"><div class="action-left">'+
       saveButton+'<button type="button" class="text-button" data-export-ics="'+index+'">Přidat do kalendáře</button></div><span class="journey-data-note">'+
@@ -980,6 +1007,7 @@
       return;
     }
     $('resultsList').innerHTML = visible.map(entry => renderJourneyCard(entry.item, entry.index)).join('');
+    updateDepartureCountdowns();
   }
 
   function stopLiveRefresh() {
@@ -1480,6 +1508,7 @@
     });
     $('setCurrentTimeButton').addEventListener('click', resetToCurrentTime);
     setInterval(() => updateSuggestedTime(false), 30000);
+    setInterval(updateDepartureCountdowns, 15000);
     wireAutocomplete('from');
     wireAutocomplete('to');
     renderRecentPlaces();
