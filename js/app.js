@@ -26,7 +26,17 @@
     timeTouched: false,
     lastAutoTimeValue: '',
     userLocation: null,
-    locationBusy: { from: false, to: false }
+    locationBusy: { from: false, to: false },
+    activePlaceField: 'from',
+    nearbyStops: { from: [], to: [] },
+    nearbyControllers: { from: null, to: null },
+    vehicleMap: null,
+    vehicleLayer: null,
+    vehicleFeatures: [],
+    vehicleKey: '',
+    vehicleRefreshTimer: null,
+    vehicleMapBusy: false,
+    vehicleMapDidFit: false
   };
 
   const PHOTON_URL = 'https://photon.komoot.io/api/';
@@ -34,6 +44,9 @@
   const GEOCODE_CACHE_KEY = 'spojiq-transitous-geocode-v3';
   const DELAY_HISTORY_KEY = 'spojiq-delay-history-v1';
   const MAX_HISTORY = 1500;
+  const RECENT_PLACES_KEY = 'spojiq-recent-places-v1';
+  const VEHICLE_KEY_STORAGE = 'spojiq-golemio-api-key-v1';
+  const MAX_RECENT_PLACES = 8;
 
   const FALLBACK_PLACES = [
     ['Praha', 50.0755, 14.4378], ['Brno', 49.1951, 16.6068], ['Ostrava', 49.8209, 18.2625],
@@ -110,14 +123,12 @@
   }
 
   function placePriority(place, query) {
-    const q = cacheKey(query);
-    const exactName = cacheKey(place.name) === q;
-    const exactCity = cacheKey(place.city || '') === q;
-    if (place.type === 'STOP') return exactName ? -3 : exactCity ? 2 : 5;
-    const settlementValues = new Set(['city','town','village','municipality','hamlet','locality','borough','suburb','quarter']);
-    const isSettlement = place.osmKey === 'place' && settlementValues.has(String(place.osmValue || '').toLowerCase());
-    const isCityName = Boolean(place.city && cacheKey(place.city) === cacheKey(place.name));
-    return (exactName ? 0 : exactCity ? 2 : 8) + (isSettlement ? 0 : isCityName ? 2 : 5);
+    const relevance = Core.placeMatchScore(place, query);
+    const locationBias = state.userLocation
+      ? Core.distanceMeters(state.userLocation, place) / 1000000
+      : 0;
+    const typeBias = place.type === 'STOP' ? 0 : place.type === 'PLACE' ? 0.05 : 0.1;
+    return relevance + locationBias + typeBias;
   }
 
   function isLikelyCzech(place) {
@@ -218,14 +229,27 @@
   }
 
   function choosePlace(which, place) {
+    state.activePlaceField = which;
     state.places[which] = place;
-    $(`${which}Input`).value = placeLabel(place);
+    $(which + 'Input').value = placeLabel(place);
     const kind = place.isCurrentLocation ? 'GPS POLOHA' : place.type === 'STOP' ? 'ZASTÁVKA' : place.type === 'ADDRESS' ? 'ADRESA' : 'MÍSTO';
-    const note = place.stopId ? 'Bude použita přesně tato zastávka.' :
-      place.isCurrentLocation ? 'Trasa začne u aktuální GPS polohy.' : 'Plánovač vybere vhodné zastávky v okolí.';
-    $(`${which}Selected`).textContent = [kind, featureDescription(place), note].filter(Boolean).join(' · ');
+    const note = place.stopId
+      ? 'Bude použita přesně tato zastávka.'
+      : place.isCurrentLocation
+        ? 'Trasa začne u aktuální GPS polohy.'
+        : 'Vyber si blízkou zastávku, nebo nech plánovač dojít k nejvhodnější.';
+    $(which + 'Selected').textContent = [kind, featureDescription(place), note].filter(Boolean).join(' · ');
+    $(which + 'Input').classList.remove('invalid');
     hideSuggestions(which);
-    $(`${which}Input`).classList.remove('invalid');
+    rememberRecentPlace(place);
+    if (place.stopId) {
+      $(which + 'NearbyButton').hidden = true;
+      $(which + 'Nearby').hidden = true;
+    } else {
+      $(which + 'NearbyButton').hidden = false;
+      loadNearbyStops(which, place);
+    }
+    renderRecentPlaces();
   }
 
   function buildPlaceFromOpenMeteo(item) {
@@ -255,14 +279,17 @@
     const seen = new Set();
     for (const place of places) {
       if (!place) continue;
-      const signature = place.stopId ? `STOP|${place.stopId}` : `${cacheKey(place.name)}|${Number(place.lat).toFixed(4)}|${Number(place.lon).toFixed(4)}`;
+      const signature = place.stopId
+        ? 'STOP|' + place.stopId
+        : cacheKey(place.name) + '|' + Number(place.lat).toFixed(4) + '|' + Number(place.lon).toFixed(4);
       if (!seen.has(signature)) {
         seen.add(signature);
         deduped.push(place);
       }
     }
-    deduped.sort((a, b) => placePriority(a, query) - placePriority(b, query));
-    return deduped.slice(0, 8);
+    const relevant = deduped.filter(place => Core.placeMatchScore(place, query) < 100);
+    relevant.sort((a,b) => placePriority(a,query) - placePriority(b,query));
+    return relevant.slice(0,10);
   }
 
   async function fetchJsonWithTimeout(url, parentSignal, timeoutMs = 4500) {
@@ -311,6 +338,7 @@
     motis.searchParams.set('text',query);motis.searchParams.set('language','cs');
     motis.searchParams.set('type','ADDRESS,PLACE,STOP');motis.searchParams.set('numResults','10');
     motis.searchParams.set('place',bias.lat+','+bias.lon);
+    motis.searchParams.set('placeBias',state.userLocation ? '10' : '2');
     const photon=new URL(PHOTON_URL);photon.searchParams.set('q',query);photon.searchParams.set('limit','10');
     photon.searchParams.set('lang','cs');photon.searchParams.set('lat',String(bias.lat));photon.searchParams.set('lon',String(bias.lon));photon.searchParams.set('zoom','6');
     const meteo=new URL('https://geocoding-api.open-meteo.com/v1/search');
@@ -363,15 +391,18 @@
   }
 
   function wireAutocomplete(which) {
-    const input = $(`${which}Input`);
-    const panel = $(`${which}Suggestions`);
+    const input = $(which + 'Input');
+    const panel = $(which + 'Suggestions');
+    const nearbyPanel = $(which + 'Nearby');
+
     input.addEventListener('input', () => {
+      state.activePlaceField = which;
       state.places[which] = null;
-      $(`${which}Selected`).textContent = '';
+      $(which + 'Selected').textContent = '';
+      $(which + 'NearbyButton').hidden = true;
+      nearbyPanel.hidden = true;
       input.closest('.place-input-wrap').classList.toggle('has-value', input.value.length > 0);
       clearTimeout(state.debounce[which]);
-      // Cancel the previous query immediately. Otherwise a late error from an
-      // older keystroke can mark the whole autocomplete as offline.
       if (state.controllers[which]) state.controllers[which].abort();
       state.controllers[which] = null;
       const raw = input.value;
@@ -379,79 +410,124 @@
         hideSuggestions(which);
         return;
       }
-      state.debounce[which] = setTimeout(() => geocode(which, raw), 260);
+      state.debounce[which] = setTimeout(() => geocode(which,raw),260);
     });
+
     input.addEventListener('focus', () => {
-      if (input.value.trim().length >= 2 && !state.places[which]) geocode(which, input.value);
+      state.activePlaceField = which;
+      if (input.value.trim().length >= 2 && !state.places[which]) geocode(which,input.value);
+      renderRecentPlaces();
     });
+
     input.addEventListener('keydown', event => {
-      const visible = !panel.hidden;
-      const list = state.suggestions[which];
-      if (event.key === 'ArrowDown' && visible && list.length) { event.preventDefault(); updateActiveSuggestion(which, state.activeSuggestion[which] + 1); }
-      else if (event.key === 'ArrowUp' && visible && list.length) { event.preventDefault(); updateActiveSuggestion(which, state.activeSuggestion[which] <= 0 ? 0 : state.activeSuggestion[which] - 1); }
-      else if (event.key === 'Enter' && visible && list.length && state.activeSuggestion[which] >= 0) {
-        event.preventDefault(); choosePlace(which, list[state.activeSuggestion[which]]);
+      const visible = !panel.hidden, list = state.suggestions[which];
+      if (event.key === 'ArrowDown' && visible && list.length) {
+        event.preventDefault(); updateActiveSuggestion(which,state.activeSuggestion[which]+1);
+      } else if (event.key === 'ArrowUp' && visible && list.length) {
+        event.preventDefault(); updateActiveSuggestion(which,state.activeSuggestion[which]<=0?0:state.activeSuggestion[which]-1);
+      } else if (event.key === 'Enter' && visible && list.length && state.activeSuggestion[which]>=0) {
+        event.preventDefault(); choosePlace(which,list[state.activeSuggestion[which]]);
       } else if (event.key === 'Escape') hideSuggestions(which);
     });
+
     panel.addEventListener('click', event => {
       const button = event.target.closest('[data-suggestion-index]');
       if (!button) return;
       const item = state.suggestions[which][Number(button.dataset.suggestionIndex)];
-      if (item) choosePlace(which, item);
+      if (item) choosePlace(which,item);
     });
+
+    nearbyPanel.addEventListener('click', event => {
+      const button = event.target.closest('[data-nearby-index]');
+      if (!button) return;
+      const item = state.nearbyStops[which][Number(button.dataset.nearbyIndex)];
+      if (item) {
+        choosePlace(which,item);
+        showToast('Vybraná zastávka: '+item.name);
+      }
+    });
+
     input.addEventListener('blur', () => setTimeout(() => {
       if (!panel.contains(document.activeElement)) hideSuggestions(which);
-    }, 350));
-    document.querySelector(`[data-clear="${which}"]`).addEventListener('click', () => {
-      input.value = '';
-      state.places[which] = null;
-      $(`${which}Selected`).textContent = '';
+    },350));
+
+    document.querySelector('[data-clear="' + which + '"]').addEventListener('click',() => {
+      input.value='';
+      state.places[which]=null;
+      $(which+'Selected').textContent='';
+      $(which+'NearbyButton').hidden=true;
+      nearbyPanel.hidden=true;
       input.closest('.place-input-wrap').classList.remove('has-value');
       input.focus();
       hideSuggestions(which);
     });
-    $(which + 'LocationButton').addEventListener('click', () => useCurrentLocation(which));
-    const reposition = () => positionSuggestions(which);
-    window.addEventListener('resize', reposition, { passive: true });
-    window.addEventListener('scroll', reposition, { passive: true, capture: true });
+
+    $(which+'LocationButton').addEventListener('click',()=>useCurrentLocation(which));
+    $(which+'NearbyButton').addEventListener('click',()=>loadNearbyStops(which,state.places[which]));
+
+    const reposition=()=>positionSuggestions(which);
+    window.addEventListener('resize',reposition,{passive:true});
+    window.addEventListener('scroll',reposition,{passive:true,capture:true});
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', reposition, { passive: true });
-      window.visualViewport.addEventListener('scroll', reposition, { passive: true });
+      window.visualViewport.addEventListener('resize',reposition,{passive:true});
+      window.visualViewport.addEventListener('scroll',reposition,{passive:true});
     }
   }
 
   async function useCurrentLocation(which) {
-    const button=$(which+'LocationButton');
-    if(!navigator.geolocation){showToast('Tento prohlížeč nepodporuje zjištění polohy.','error');return;}
-    if(state.locationBusy[which])return;
-    state.locationBusy[which]=true;button.disabled=true;button.textContent='Zjišťuji…';
-    try{
-      const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{
+    const button = $(which + 'LocationButton');
+    if (!navigator.geolocation) {
+      showToast('Tento prohlížeč nepodporuje zjištění polohy.', 'error');
+      return;
+    }
+    if (state.locationBusy[which]) return;
+    state.activePlaceField = which;
+    state.locationBusy[which] = true;
+    button.disabled = true;
+    button.textContent = 'Zjišťuji…';
+    try {
+      const position = await new Promise((resolve,reject) => navigator.geolocation.getCurrentPosition(resolve,reject,{
         enableHighAccuracy:true,timeout:15000,maximumAge:10000
       }));
-      const coords={lat:Number(position.coords.latitude),lon:Number(position.coords.longitude)};
-      if(!Number.isFinite(coords.lat)||!Number.isFinite(coords.lon))throw new Error('Telefon vrátil neplatné souřadnice.');
-      state.userLocation=coords;
-      let address=null;
-      try{
-        const reverse=new URL('https://api.transitous.org/api/v1/reverse-geocode');
+      const coords = {lat:Number(position.coords.latitude),lon:Number(position.coords.longitude)};
+      if (!Number.isFinite(coords.lat) || !Number.isFinite(coords.lon)) throw new Error('Telefon vrátil neplatné souřadnice.');
+      state.userLocation = coords;
+      let address = null;
+      try {
+        const reverse = new URL('https://api.transitous.org/api/v1/reverse-geocode');
         reverse.searchParams.set('place',coords.lat+','+coords.lon);
-        reverse.searchParams.set('type','ADDRESS,PLACE');reverse.searchParams.set('numResults','5');
-        const matches=await fetchJsonWithTimeout(reverse.toString(),null,7000);
-        const items=Array.isArray(matches)?matches.map(buildPlaceFromMotis).filter(Boolean):[];
-        address=items.find(item=>item.type==='ADDRESS')||items.find(item=>item.type==='PLACE')||null;
-      }catch{/* GPS remains usable when reverse geocoding is offline. */}
-      const addressLabel=address?[address.name,featureDescription(address)].filter(Boolean).join(', '):'Adresa se nepodařila určit';
-      const place={...(address||{}),name:address?.name||'Moje poloha',lat:coords.lat,lon:coords.lon,stopId:'',
-        type:'ADDRESS',source:'gps',isCurrentLocation:true,addressLabel};
+        reverse.searchParams.set('type','ADDRESS,PLACE');
+        reverse.searchParams.set('numResults','5');
+        const matches = await fetchJsonWithTimeout(reverse.toString(),null,7000);
+        const items = Array.isArray(matches) ? matches.map(buildPlaceFromMotis).filter(Boolean) : [];
+        address = items.find(item=>item.type==='ADDRESS') || items.find(item=>item.type==='PLACE') || null;
+      } catch {
+        // GPS coordinates remain usable if reverse geocoding is temporarily unavailable.
+      }
+      const addressLabel = address
+        ? [address.name,featureDescription(address)].filter(Boolean).join(', ')
+        : 'Adresa se nepodařila určit';
+      const place = {
+        ...(address || {}),
+        name:address?.name || 'Moje poloha',
+        lat:coords.lat,lon:coords.lon,stopId:'',
+        type:'ADDRESS',source:'gps',isCurrentLocation:true,addressLabel
+      };
       choosePlace(which,place);
-      showToast(address?'Poloha určena: '+addressLabel:'GPS poloha určena. Cestu naplánuji od aktuálních souřadnic.');
-    }catch(error){
-      const messages={1:'Povol přístup k poloze v nastavení telefonu nebo prohlížeče.',
+      if (state.vehicleMap) state.vehicleMap.setView([coords.lat,coords.lon],12);
+      showToast(address ? 'Poloha určena: '+addressLabel : 'GPS poloha určena. Hledám zastávky v okolí.');
+    } catch (error) {
+      const messages = {
+        1:'Povol přístup k poloze v nastavení telefonu nebo prohlížeče.',
         2:'Telefon nedokázal určit polohu. Zkus to venku nebo zapni GPS.',
-        3:'Určení polohy trvalo příliš dlouho. Zkus to znovu.'};
-      showToast(messages[error.code]||error.message||'Poloha se nepodařila zjistit.','error');
-    }finally{state.locationBusy[which]=false;button.disabled=false;button.textContent='Moje poloha';}
+        3:'Určení polohy trvalo příliš dlouho. Zkus to znovu.'
+      };
+      showToast(messages[error.code] || error.message || 'Poloha se nepodařila zjistit.','error');
+    } finally {
+      state.locationBusy[which] = false;
+      button.disabled = false;
+      button.textContent = 'Moje poloha';
+    }
   }
 
   function swapPlaces() {
@@ -1089,6 +1165,307 @@
     }
   }
 
+  function readRecentPlaces() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('spojiq-recent-places-v1') || '[]');
+      return Array.isArray(parsed) ? parsed.filter(place => place && place.name && Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lon))) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function rememberRecentPlace(place) {
+    if (!place || place.isCurrentLocation || !place.name || !Number.isFinite(Number(place.lat)) || !Number.isFinite(Number(place.lon))) return;
+    const safePlace = {
+      id:place.id || '', stopId:place.stopId || '', name:place.name,
+      lat:Number(place.lat), lon:Number(place.lon), level:place.level ?? null,
+      type:place.type || 'PLACE', city:place.city || '', district:place.district || '',
+      country:place.country || '', countryCode:place.countryCode || '',
+      modes:Array.isArray(place.modes) ? place.modes : [], source:place.source || 'recent'
+    };
+    const recent = readRecentPlaces().filter(item =>
+      (safePlace.stopId && item.stopId !== safePlace.stopId) ||
+      (!safePlace.stopId && !(item.name === safePlace.name && Math.abs(item.lat-safePlace.lat)<0.0005 && Math.abs(item.lon-safePlace.lon)<0.0005))
+    );
+    recent.unshift(safePlace);
+    try { localStorage.setItem('spojiq-recent-places-v1',JSON.stringify(recent.slice(0,8))); } catch { /* local history is optional */ }
+  }
+
+  function renderRecentPlaces() {
+    const panel = $('recentPlaces');
+    if (!panel) return;
+    const recent = readRecentPlaces();
+    if (!recent.length) {
+      panel.innerHTML = '<div class="recent-empty">Tady se objeví tvoje poslední vybrané zastávky a místa.</div>';
+      panel.classList.add('is-empty');
+      return;
+    }
+    panel.classList.remove('is-empty');
+    panel.innerHTML = recent.map((place,index) =>
+      '<button type="button" class="recent-place-chip" data-recent-place-index="' + index + '">' +
+      '<span class="recent-place-kind">' + (place.stopId ? 'ZASTÁVKA' : place.type === 'ADDRESS' ? 'ADRESA' : 'MÍSTO') + '</span>' +
+      '<span class="recent-place-name">' + esc(place.name) + '</span>' +
+      '<span class="recent-place-detail">' + esc([place.city,place.district].filter(Boolean).join(' · ')) + '</span></button>'
+    ).join('');
+  }
+
+  function renderNearbyStops(which,stops,status='') {
+    const panel = $(which+'Nearby');
+    if (!panel) return;
+    if (status) {
+      panel.hidden=false;
+      panel.innerHTML='<div class="nearby-state">'+esc(status)+'</div>';
+      return;
+    }
+    if (!stops.length) {
+      panel.hidden=false;
+      panel.innerHTML='<div class="nearby-state">V okolí jsem nenašel zastávky. Zkus jiné místo nebo obnov polohu.</div>';
+      return;
+    }
+    panel.hidden=false;
+    panel.innerHTML='<div class="nearby-heading"><strong>Nejbližší zastávky</strong><span>Vzdušná vzdálenost od zadaného místa</span></div>' +
+      stops.map((stop,index)=>{
+        const distance = stop.distanceMeters < 1000 ? Math.round(stop.distanceMeters)+' m' : (stop.distanceMeters/1000).toFixed(1).replace('.',',')+' km';
+        const modes = (stop.modes || []).map(mode=>Core.modeMeta(mode)[1]).filter(Boolean);
+        return '<button type="button" class="nearby-stop" data-nearby-index="'+index+'">' +
+          '<span class="nearby-stop-main"><strong>'+esc(stop.name)+'</strong><small>'+esc([stop.city,...modes].filter(Boolean).join(' · '))+'</small></span>' +
+          '<span class="nearby-stop-distance">'+distance+'</span><span class="nearby-stop-action">Použít</span></button>';
+      }).join('');
+  }
+
+  async function loadNearbyStops(which,place) {
+    if (!place || !Number.isFinite(Number(place.lat)) || !Number.isFinite(Number(place.lon))) return;
+    if (place.stopId) return;
+    if (state.nearbyControllers[which]) state.nearbyControllers[which].abort();
+    const controller = new AbortController();
+    state.nearbyControllers[which]=controller;
+    renderNearbyStops(which,[],'Hledám zastávky v okolí…');
+    const lat=Number(place.lat),lon=Number(place.lon);
+    const latDelta=0.045,lonDelta=0.07;
+    const url=new URL('https://api.transitous.org/api/v6/map/stops');
+    url.searchParams.set('min',(lat-latDelta)+','+(lon+lonDelta));
+    url.searchParams.set('max',(lat+latDelta)+','+(lon-lonDelta));
+    url.searchParams.set('language','cs');
+    url.searchParams.set('grouped','false');
+    try {
+      const data=await fetchJsonWithTimeout(url.toString(),controller.signal,10000);
+      if (controller.signal.aborted || state.nearbyControllers[which]!==controller) return;
+      const raw=Array.isArray(data)?data:(Array.isArray(data?.stops)?data.stops:Array.isArray(data?.features)?data.features:[]);
+      const origin={lat,lon};
+      const found=raw.map(item=>{
+        const properties=item?.properties || item;
+        const coordinates=item?.geometry?.coordinates;
+        const stopLat=Number(properties.lat ?? coordinates?.[1]);
+        const stopLon=Number(properties.lon ?? coordinates?.[0]);
+        const stopId=properties.stopId || properties.stop_id || properties.id || '';
+        if(!properties.name || !Number.isFinite(stopLat) || !Number.isFinite(stopLon)) return null;
+        const distanceMeters=Core.distanceMeters(origin,{lat:stopLat,lon:stopLon});
+        return {
+          id:stopId,stopId:String(stopId),name:properties.name,lat:stopLat,lon:stopLon,
+          level:properties.level ?? null,type:'STOP',city:properties.city || '',
+          modes:Array.isArray(properties.modes)?properties.modes:[],source:'transitous-map',
+          distanceMeters
+        };
+      }).filter(Boolean).filter(stop=>stop.distanceMeters<=5000);
+      found.sort((a,b)=>a.distanceMeters-b.distanceMeters);
+      state.nearbyStops[which]=found.slice(0,10);
+      renderNearbyStops(which,state.nearbyStops[which]);
+    } catch(error) {
+      if (controller.signal.aborted || error.name==='AbortError') return;
+      state.nearbyStops[which]=[];
+      renderNearbyStops(which,[],'Zastávky se nepodařilo načíst. Zkontroluj připojení a zkus to znovu.');
+    }
+  }
+
+  function setVehicleMapStatus(message,isError=false) {
+    const status=$('vehicleMapStatus');
+    if (status) {
+      status.textContent=message;
+      status.classList.toggle('is-error',Boolean(isError));
+    }
+  }
+
+  function loadVehicleApiKey() {
+    try { return localStorage.getItem('spojiq-golemio-api-key-v1') || ''; }
+    catch { return ''; }
+  }
+
+  function saveVehicleApiKey(value) {
+    try {
+      if (value) localStorage.setItem('spojiq-golemio-api-key-v1',value);
+      else localStorage.removeItem('spojiq-golemio-api-key-v1');
+      return true;
+    } catch { return false; }
+  }
+
+  function normalizeVehicleFeature(feature) {
+    const properties=feature?.properties || {};
+    const trip=properties.trip || {};
+    const gtfs=trip.gtfs || {};
+    const last=properties.last_position || properties.lastposition || properties.lastPosition || {};
+    const vehicleType=trip.vehicle_type || trip.vehicletype || trip.vehicleType || {};
+    const typeDescription=String(vehicleType.descriptioncs || vehicleType.descriptionCs || vehicleType.description || '').toLocaleLowerCase('cs-CZ');
+    const typeId=Number(vehicleType.id ?? vehicleType);
+    const isBus=typeDescription.includes('autobus') || typeDescription.includes('bus') || typeId===3 || typeId===4;
+    const coordinates=feature?.geometry?.coordinates || [];
+    const lat=Number(coordinates[1] ?? last.lat ?? last.latitude);
+    const lon=Number(coordinates[0] ?? last.lng ?? last.lon ?? last.longitude);
+    if (!isBus || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    const route=String(gtfs.routeShortName || gtfs.routeshortname || trip.gtfs_route_short_name || trip.gtfsRouteShortName ||
+      trip.origin_routename || trip.originroutename || trip.cis_short_name || trip.cis?.lineid || 'BUS');
+    const headsign=String(gtfs.tripHeadsign || gtfs.tripheadsign || trip.trip_headsign || trip.tripHeadsign || '');
+    const agency=trip.agencyName?.real || trip.agencyName?.scheduled || trip.cis_real_agency_name || trip.cis_agency_name || '';
+    const registration=trip.vehicleRegistrationNumber || trip.vehicleregistrationnumber || trip.cis_vehicle_registration_number || '';
+    const delayValue=last.delay?.actual ?? last.delay?.delay ?? last.delay_actual ?? last.delay ?? null;
+    const delayNumber=Number(delayValue);
+    const delayMinutes=delayValue===null || !Number.isFinite(delayNumber) ? null : Math.round(delayNumber/60);
+    const timestamp=last.originTimestamp || last.origintimestamp || last.origin_timestamp || properties.updated_at || properties.updatedAt || null;
+    return {
+      lat,lon,route,headsign,agency,registration,delayMinutes,timestamp,
+      nextStop:last.nextStop?.name || last.nextstop?.name || last.nextStopName || '',
+      cancelled:last.isCanceled ?? last.is_canceled ?? false,
+      speed:Number(last.speed)
+    };
+  }
+
+  function renderVehicleMarkers() {
+    if (!state.vehicleLayer || !window.L) return;
+    state.vehicleLayer.clearLayers();
+    const filter=String($('vehicleLineFilter')?.value || '').trim().toLocaleLowerCase('cs-CZ');
+    const visible=state.vehicleFeatures.filter(vehicle=>!filter || vehicle.route.toLocaleLowerCase('cs-CZ').includes(filter));
+    for (const vehicle of visible) {
+      const delay=vehicle.delayMinutes;
+      const fill=delay===null?'#3985a8':delay<=1?'#259b76':delay<=5?'#d89a39':'#cf5360';
+      const popup='<div class="vehicle-popup"><strong>Linka '+esc(vehicle.route)+'</strong>' +
+        (vehicle.headsign?'<span>Směr '+esc(vehicle.headsign)+'</span>':'') +
+        (vehicle.agency?'<span>'+esc(vehicle.agency)+'</span>':'') +
+        '<span>'+(delay===null?'Zpoždění není k dispozici':delay>0?'Zpoždění +'+delay+' min':delay<0?'Předjetí '+Math.abs(delay)+' min':'Včas')+'</span>' +
+        (vehicle.registration?'<span>Vozidlo '+esc(String(vehicle.registration))+'</span>':'') +
+        (vehicle.nextStop?'<span>Další zastávka: '+esc(vehicle.nextStop)+'</span>':'')+
+        (vehicle.timestamp?'<small>Poslední hlášení '+esc(new Intl.DateTimeFormat('cs-CZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(vehicle.timestamp)))+'</small>':'')+
+        '</div>';
+      window.L.circleMarker([vehicle.lat,vehicle.lon],{
+        radius:7,color:'#ffffff',weight:2,fillColor:fill,fillOpacity:.95
+      }).bindPopup(popup).addTo(state.vehicleLayer);
+    }
+    $('vehicleMapCount').textContent=visible.length+' autobusů na mapě';
+  }
+
+  function initVehicleMap() {
+    const keyInput=$('vehicleApiKey');
+    if (!keyInput) return;
+    state.vehicleKey=loadVehicleApiKey();
+    keyInput.value=state.vehicleKey;
+    if (!window.L) {
+      setVehicleMapStatus('Mapovou knihovnu se nepodařilo načíst. Zkontroluj připojení.',true);
+      return;
+    }
+    state.vehicleMap=window.L.map('vehicleMap',{scrollWheelZoom:false}).setView([49.8,15.5],8);
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      maxZoom:19,attribution:'&copy; OpenStreetMap contributors'
+    }).addTo(state.vehicleMap);
+    state.vehicleLayer=window.L.featureGroup().addTo(state.vehicleMap);
+    setTimeout(()=>state.vehicleMap?.invalidateSize(),250);
+    if (state.vehicleKey) {
+      setVehicleMapStatus('Připravuji načtení aktuálních poloh…');
+      loadVehiclePositions(false);
+    } else {
+      setVehicleMapStatus('Pro skutečné polohy autobusů PID vlož bezplatný Golemio API klíč.');
+    }
+  }
+
+  async function loadVehiclePositions(manual=false) {
+    if (state.vehicleMapBusy) return;
+    const key=state.vehicleKey || loadVehicleApiKey();
+    if (!key) {
+      setVehicleMapStatus('Nejdřív vlož Golemio API klíč. Je uložený pouze v tomto prohlížeči.',true);
+      return;
+    }
+    if (!state.vehicleMap) initVehicleMap();
+    if (!state.vehicleMap) return;
+    state.vehicleMapBusy=true;
+    $('refreshVehicleMap').disabled=true;
+    setVehicleMapStatus('Načítám skutečné GPS polohy autobusů PID…');
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    try {
+      const url=new URL('https://api.golemio.cz/v2/vehiclepositions');
+      url.searchParams.set('limit','10000');
+      url.searchParams.set('offset','0');
+      url.searchParams.set('includePositions','true');
+      const response=await fetch(url.toString(),{
+        method:'GET',headers:{'X-Access-Token':key,Accept:'application/json'},signal:controller.signal
+      });
+      if (response.status===401 || response.status===403) throw new Error('Golemio klíč není platný nebo nemá přístup k polohám vozidel.');
+      if (!response.ok) throw new Error('Golemio vrátilo chybu HTTP '+response.status+'.');
+      const data=await response.json();
+      const raw=Array.isArray(data)?data:(data.features || []);
+      state.vehicleFeatures=raw.map(normalizeVehicleFeature).filter(Boolean);
+      renderVehicleMarkers();
+      const now=new Date();
+      const time=new Intl.DateTimeFormat('cs-CZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now);
+      setVehicleMapStatus('Aktualizováno '+time+' · skutečné polohy z dat PID.');
+      if (!state.vehicleMapDidFit && state.vehicleFeatures.length) {
+        if (state.userLocation) state.vehicleMap.setView([state.userLocation.lat,state.userLocation.lon],12);
+        else {
+          const points=state.vehicleFeatures.map(item=>[item.lat,item.lon]);
+          state.vehicleMap.fitBounds(points,{padding:[22,22],maxZoom:11});
+        }
+        state.vehicleMapDidFit=true;
+      }
+    } catch(error) {
+      setVehicleMapStatus(error.name==='AbortError'?'Golemio neodpovědělo včas. Zkus obnovu znovu.':error.message || 'Polohy vozidel se nepodařilo načíst.',true);
+    } finally {
+      clearTimeout(timeout);
+      state.vehicleMapBusy=false;
+      $('refreshVehicleMap').disabled=false;
+    }
+  }
+
+  function setVehicleAutoRefresh(enabled) {
+    clearInterval(state.vehicleRefreshTimer);
+    state.vehicleRefreshTimer=null;
+    if (enabled && state.vehicleKey) {
+      state.vehicleRefreshTimer=setInterval(()=>{
+        if (document.visibilityState==='visible') loadVehiclePositions(false);
+      },30000);
+    }
+  }
+
+  function wireVehicleMap() {
+    $('vehicleKeyForm').addEventListener('submit',event=>{
+      event.preventDefault();
+      const value=$('vehicleApiKey').value.trim();
+      if (!value) {
+        state.vehicleKey='';
+        saveVehicleApiKey('');
+        setVehicleAutoRefresh(false);
+        setVehicleMapStatus('Klíč byl odstraněn. Pro aktivaci mapy vlož platný Golemio API klíč.',true);
+        return;
+      }
+      if (!saveVehicleApiKey(value)) {
+        setVehicleMapStatus('Prohlížeč nedovolil uložit klíč. Zkus jiné nastavení soukromí.',true);
+        return;
+      }
+      state.vehicleKey=value;
+      state.vehicleMapDidFit=false;
+      loadVehiclePositions(true);
+      setVehicleAutoRefresh($('vehicleAutoRefresh').checked);
+    });
+    $('refreshVehicleMap').addEventListener('click',()=>loadVehiclePositions(true));
+    $('vehicleAutoRefresh').addEventListener('change',event=>setVehicleAutoRefresh(event.target.checked));
+    $('vehicleLineFilter').addEventListener('input',renderVehicleMarkers);
+    $('clearVehicleKey').addEventListener('click',()=>{
+      $('vehicleApiKey').value='';
+      state.vehicleKey='';
+      saveVehicleApiKey('');
+      setVehicleAutoRefresh(false);
+      state.vehicleFeatures=[];
+      renderVehicleMarkers();
+      setVehicleMapStatus('API klíč byl z tohoto zařízení odstraněn.');
+    });
+  }
+
   function init() {
     updateSuggestedTime(true);
     $('dateTime').addEventListener('input', () => {
@@ -1099,6 +1476,19 @@
     setInterval(() => updateSuggestedTime(false), 30000);
     wireAutocomplete('from');
     wireAutocomplete('to');
+    renderRecentPlaces();
+    $('recentPlaces').addEventListener('click',event=>{
+      const button=event.target.closest('[data-recent-place-index]');
+      if (!button) return;
+      const place=readRecentPlaces()[Number(button.dataset.recentPlaceIndex)];
+      if (place) {
+        const which=state.activePlaceField || 'from';
+        choosePlace(which,place);
+        $(which+'Input').focus();
+      }
+    });
+    initVehicleMap();
+    wireVehicleMap();
     $('swapButton').addEventListener('click', swapPlaces);
     $('plannerForm').addEventListener('submit', handleSearch);
     const reorderResults = () => {
@@ -1118,6 +1508,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && state.lastSearch && state.lastUpdatedAt &&
           Date.now() - state.lastUpdatedAt.getTime() > 180000) refreshLiveData(false);
+      if (document.visibilityState === 'visible' && state.vehicleKey && $('vehicleAutoRefresh').checked) loadVehiclePositions(false);
     });
     $('exportHistory').addEventListener('click', exportHistoryCsv);
     wireResultsActions();
