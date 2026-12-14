@@ -36,15 +36,17 @@ jobs:
         id: install
         shell: bash
         run: |
-          if [[ ! -f deployment/SpojIQ_GitHub_Pages.tar.xz ]]; then
+          if ! compgen -G "deployment/spojiq-payload-*.txt" > /dev/null; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Upload deployment/SpojIQ_GitHub_Pages.tar.xz to install the full project."
+            echo "Waiting for the initial SpojIQ payload."
             exit 0
           fi
           if [[ ! -f .spojiq-installed ]]; then
             mkdir -p /tmp/spojiq-bundle
-            tar -xJf deployment/SpojIQ_GitHub_Pages.tar.xz -C /tmp/spojiq-bundle
+            cat deployment/spojiq-payload-*.txt | base64 --decode > /tmp/SpojIQ_GitHub_Pages.tar.xz
+            tar -xJf /tmp/SpojIQ_GitHub_Pages.tar.xz -C /tmp/spojiq-bundle
             cp -a /tmp/spojiq-bundle/SpojIQ_GitHub_Pages/. .
+            rm -f deployment/spojiq-payload-*.txt
             touch .spojiq-installed
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -70,7 +72,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "chore(spojiq): publish application and refresh timetable status"
+            git commit -m "chore(spojiq): install application and refresh timetable status"
             git push
           fi
 
