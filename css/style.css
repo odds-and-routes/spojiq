@@ -506,7 +506,6 @@ body{background:#f1f8f6;color:#203b4b}
 .regional-live-link strong{font-size:11px;font-weight:900;color:#185c67}
 .regional-live-link span{font-size:9px;color:#6d8587}
 .regional-live-link.iredo{border-color:#b9ded2;background:#eaf7f1}
-.regional-live-link.idos{border-color:#dbe4ed;background:#f5f8fb}
 .departure-countdown{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   margin-top:11px;padding:10px 13px;border:1px solid #d7e8e2;border-radius:12px;
