@@ -2,98 +2,98 @@
   "schemaVersion": 1,
   "upstreamRepository": "tangero/jizdni-rady-czech-republic",
   "cacheReleaseTag": "schedules-current",
-  "sourceRelease": "data-2026-12-14",
-  "sourcePublishedAt": "2026-12-14T04:17:10Z",
-  "cachedReleaseTag": "data-2026-12-14",
-  "cacheAssetName": "gtfs-cz-2026-12-14.zip",
+  "sourceRelease": "data-2026-12-20",
+  "sourcePublishedAt": "2026-12-21T04:13:10Z",
+  "cachedReleaseTag": "data-2026-12-20",
+  "cacheAssetName": "gtfs-cz-2026-12-20.zip",
   "cacheReleaseUrl": "https://github.com/odds-and-routes/spojiq/releases/tag/schedules-current",
-  "lastCheckedAt": "2026-12-20T22:19:50Z",
+  "lastCheckedAt": "2026-12-21T19:47:48Z",
   "formalValidThrough": "2035-12-31",
-  "lastCheckResult": "unchanged",
+  "lastCheckResult": "updated",
   "warning": null,
-  "agencies": 232,
-  "stops": 37105,
-  "routes": 5557,
-  "trips": 331309,
+  "agencies": 239,
+  "stops": 39005,
+  "routes": 5778,
+  "trips": 359704,
   "calendarValidFrom": "2024-12-15",
-  "activeTripsToday": 154785,
+  "activeTripsToday": 159834,
   "activeTripsNext14Days": [
     {
-      "date": "2026-12-14",
-      "activeServices": 924,
-      "activeTrips": 154785
-    },
-    {
-      "date": "2026-12-15",
-      "activeServices": 944,
-      "activeTrips": 155441
-    },
-    {
-      "date": "2026-12-16",
-      "activeServices": 971,
-      "activeTrips": 155483
-    },
-    {
-      "date": "2026-12-17",
-      "activeServices": 978,
-      "activeTrips": 155443
-    },
-    {
-      "date": "2026-12-18",
-      "activeServices": 1009,
-      "activeTrips": 155578
-    },
-    {
-      "date": "2026-12-19",
-      "activeServices": 1047,
-      "activeTrips": 70258
-    },
-    {
-      "date": "2026-12-20",
-      "activeServices": 1101,
-      "activeTrips": 70430
-    },
-    {
       "date": "2026-12-21",
-      "activeServices": 1015,
-      "activeTrips": 153238
+      "activeServices": 1117,
+      "activeTrips": 159834
     },
     {
       "date": "2026-12-22",
-      "activeServices": 1036,
-      "activeTrips": 153365
+      "activeServices": 1138,
+      "activeTrips": 159960
     },
     {
       "date": "2026-12-23",
-      "activeServices": 975,
-      "activeTrips": 134558
+      "activeServices": 1082,
+      "activeTrips": 139585
     },
     {
       "date": "2026-12-24",
-      "activeServices": 687,
-      "activeTrips": 50874
+      "activeServices": 734,
+      "activeTrips": 54257
     },
     {
       "date": "2026-12-25",
-      "activeServices": 831,
-      "activeTrips": 61506
+      "activeServices": 895,
+      "activeTrips": 63570
     },
     {
       "date": "2026-12-26",
-      "activeServices": 1050,
-      "activeTrips": 67457
+      "activeServices": 1119,
+      "activeTrips": 69496
     },
     {
       "date": "2026-12-27",
-      "activeServices": 1089,
-      "activeTrips": 67135
+      "activeServices": 1158,
+      "activeTrips": 69285
+    },
+    {
+      "date": "2026-12-28",
+      "activeServices": 1061,
+      "activeTrips": 136380
+    },
+    {
+      "date": "2026-12-29",
+      "activeServices": 1058,
+      "activeTrips": 136321
+    },
+    {
+      "date": "2026-12-30",
+      "activeServices": 1069,
+      "activeTrips": 136375
+    },
+    {
+      "date": "2026-12-31",
+      "activeServices": 862,
+      "activeTrips": 115733
+    },
+    {
+      "date": "2027-01-01",
+      "activeServices": 892,
+      "activeTrips": 65646
+    },
+    {
+      "date": "2027-01-02",
+      "activeServices": 1041,
+      "activeTrips": 69258
+    },
+    {
+      "date": "2027-01-03",
+      "activeServices": 1045,
+      "activeTrips": 48149
     }
   ],
   "nextThreeDaysHaveService": true,
-  "archiveBytes": 89310615,
-  "sourceReleaseUrl": "https://github.com/tangero/jizdni-rady-czech-republic/releases/tag/data-2026-12-14",
-  "sourceAssetName": "gtfs-cz-2026-12-14.zip",
-  "sourceAssetBytes": 89310615,
-  "cacheUpdatedAt": "2026-12-14T18:27:24Z",
-  "serviceWindowCheckedAt": "2026-12-14T18:27:24Z"
+  "archiveBytes": 94599131,
+  "sourceReleaseUrl": "https://github.com/tangero/jizdni-rady-czech-republic/releases/tag/data-2026-12-20",
+  "sourceAssetName": "gtfs-cz-2026-12-20.zip",
+  "sourceAssetBytes": 94599131,
+  "cacheUpdatedAt": "2026-12-21T19:48:01Z",
+  "serviceWindowCheckedAt": "2026-12-21T19:48:01Z"
 }
